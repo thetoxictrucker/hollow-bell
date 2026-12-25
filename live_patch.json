@@ -1,0 +1,138 @@
+{
+  "patch_version": "1.0.0-hardcore",
+  "updated_at": "2026-12-25",
+  "studio": "FamBam Studios",
+  "economy": {
+    "wave1_coin_cap": 24,
+    "wave_coin_growth": 1.16,
+    "uncollected_bank_ratio": 0.5,
+    "between_wave_heal_pct": 0.15,
+    "reroll_costs": [
+      8,
+      14,
+      22,
+      32,
+      46
+    ],
+    "t1_weapon_price_range": [
+      24,
+      32
+    ],
+    "gadget_price_range": [
+      40,
+      64
+    ]
+  },
+  "combat": {
+    "total_waves": 20,
+    "starter_dmg_range": [
+      10,
+      16
+    ],
+    "wave1_enemy_hp_range": [
+      38,
+      55
+    ],
+    "enemy_projectile_hp_pct": 0.2,
+    "anti_afk_stationary_sec": 1.5,
+    "anti_afk_blister_hp_pct": 0.22,
+    "bell_toll_multipliers": {
+      "I": {
+        "hp": 1.0,
+        "dmg": 1.0,
+        "loot": 1.0
+      },
+      "II": {
+        "hp": 1.45,
+        "dmg": 1.25,
+        "loot": 1.4
+      },
+      "III": {
+        "hp": 2.0,
+        "dmg": 1.55,
+        "loot": 1.9
+      },
+      "IV": {
+        "hp": 2.8,
+        "dmg": 1.9,
+        "loot": 2.6
+      },
+      "V": {
+        "hp": 3.8,
+        "dmg": 2.35,
+        "loot": 3.5
+      }
+    }
+  },
+  "disciplines": {
+    "martial": {
+      "muay_thai": "Armor shred and Bleed pressure",
+      "lucha_catch": "Grapples, throws, and ground-slam AoE",
+      "kyokushin": "Planted hyper-armor poise and heavy stun",
+      "intercepting": "Evasion, dash-cancels, and guaranteed counter-crits"
+    },
+    "ki": {
+      "sora_tide": {
+        "origin": "Open Sky, Wind Currents & Gravity",
+        "role": "Flow & Cycling"
+      },
+      "solar_steam": {
+        "origin": "Clean Natural Hot Springs & Sunlight",
+        "role": "Sustain & Scald"
+      },
+      "kuro_bell": {
+        "origin": "Sworn Blood Contracts & Debt",
+        "role": "Debt & Execution"
+      },
+      "dread_ki": {
+        "origin": "Acoustic Scream-Toll Resonance",
+        "role": "Terror & Morale",
+        "unlock": "Clear Bell Toll II+ The Raven"
+      }
+    }
+  },
+  "boss_relics": [
+    {
+      "id": "ravens_talon",
+      "name": "Raven's Talon",
+      "drop_wave": 20,
+      "base_chance": 0.18,
+      "effect": "+12% Crit Dmg & Bleed"
+    },
+    {
+      "id": "first_heart_shard",
+      "name": "First Heart Shard",
+      "drop_wave": 20,
+      "base_chance": 0.15,
+      "effect": "+25 Max HP & 2% Lifesteal"
+    },
+    {
+      "id": "broken_clapper",
+      "name": "Broken Bell Clapper",
+      "drop_wave": 15,
+      "base_chance": 0.2,
+      "effect": "+18% Ki Charge"
+    },
+    {
+      "id": "copper_ground_rod",
+      "name": "Copper Grounding Rod",
+      "drop_wave": 10,
+      "base_chance": 0.22,
+      "effect": "-20% Blister & Hazard Dmg"
+    },
+    {
+      "id": "tally_chain",
+      "name": "Broker's Tally Chain",
+      "drop_wave": 5,
+      "base_chance": 0.25,
+      "effect": "+10% Coin Bank Ratio"
+    },
+    {
+      "id": "lantern_wick",
+      "name": "Hide Wards Wick",
+      "drop_wave": 5,
+      "base_chance": 0.25,
+      "effect": "+5% Between-Wave Heal"
+    }
+  ]
+}

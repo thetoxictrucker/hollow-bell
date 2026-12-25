@@ -1,0 +1,16 @@
+{
+  "name": "Hollow Bell | FamBam Studios",
+  "short_name": "Hollow Bell",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#120d15",
+  "theme_color": "#120d15",
+  "icons": [
+    {
+      "src": "sprites/logo_fambam_vegas.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

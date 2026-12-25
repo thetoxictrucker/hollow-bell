@@ -1,0 +1,2471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#120d15" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<link rel="manifest" href="./manifest.json" />
+<title>HOLLOW BELL | FamBam Studios</title>
+<style>
+  :root {
+    --bg: #120d15;
+    --panel: #1b1322;
+    --panel2: #24192e;
+    --border: #3d2a4d;
+    --amber: #ff7b29;
+    --gold: #f5c147;
+    --crimson: #e53955;
+    --teal: #3de2c8;
+    --violet: #a864ff;
+    --text: #f7f2fa;
+    --muted: #a695b5;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    touch-action: none;
+  }
+  canvas#game {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    background: #120d15;
+  }
+  .screen {
+    position: fixed; inset: 0; display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 25%, rgba(42,22,52,0.92), rgba(14,9,18,0.98));
+    z-index: 20; overflow-y: auto; padding: 14px;
+  }
+  .screen.active { display: flex; }
+
+  /* Landscape mobile safe-margin to clear WebView top-left close X */
+  @media (orientation: landscape) and (max-height: 560px) {
+    .safe-left { padding-left: 68px !important; }
+    #hudTop { padding-left: 68px !important; }
+    .panel-shell { max-height: 94vh; }
+  }
+
+  /* TITLE / SPLASH SCREEN */
+  .title-card {
+    width: min(520px, 95vw); background: linear-gradient(180deg, #1f1528, #140e1a);
+    border: 2px solid var(--amber); border-radius: 18px; padding: 20px 18px;
+    text-align: center; box-shadow: 0 0 40px rgba(255,123,41,0.22);
+  }
+  .studio-logo {
+    width: min(210px, 48vw); max-height: 195px; object-fit: contain;
+    margin: 0 auto 6px; display: block; filter: drop-shadow(0 6px 18px rgba(0,0,0,0.75));
+  }
+  .game-title {
+    font-size: clamp(26px, 5vw, 38px); font-weight: 900; letter-spacing: 3px;
+    color: var(--gold); text-shadow: 0 3px 0 #4d131f, 0 0 18px rgba(255,123,41,0.5);
+    margin: 4px 0 2px;
+  }
+  .subtitle {
+    font-size: 12px; letter-spacing: 1.8px; color: var(--muted); text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .patch-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+    border-radius: 999px; background: #261a33; border: 1px solid #4a3560;
+    font-size: 11px; color: var(--teal); font-weight: 700; margin-bottom: 14px;
+  }
+  .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+  .btn-primary {
+    width: 100%; padding: 14px 18px; border: none; border-radius: 12px;
+    background: linear-gradient(180deg, #ff963a, #e2581d); color: #1a0c06;
+    font-weight: 900; font-size: 16px; letter-spacing: 1.5px; cursor: pointer;
+    box-shadow: 0 4px 0 #7a260a, 0 8px 20px rgba(255,123,41,0.3);
+    transition: transform .08s ease;
+  }
+  .btn-primary:active { transform: translateY(2px); }
+  .btn-sec {
+    padding: 9px 13px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--text); font-weight: 700; font-size: 12px;
+    cursor: pointer;
+  }
+  .btn-sec:active { transform: scale(0.97); }
+  .btn-sec.active { background: var(--amber); color: #190c06; border-color: var(--gold); }
+
+  /* REFUGE / CAMP SHELL */
+  .panel-shell {
+    width: min(940px, 97vw); max-height: 94vh; display: flex; flex-direction: column;
+    background: var(--panel); border: 1.5px solid var(--border); border-radius: 16px;
+    overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,0.7);
+  }
+  .camp-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 10px 14px; background: #150e1c; border-bottom: 1px solid var(--border);
+  }
+  .tab-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .currencies { display: flex; gap: 10px; align-items: center; font-weight: 800; font-size: 13px; }
+  .cur-coin { color: var(--gold); }
+  .cur-shard { color: var(--violet); }
+  .cur-heart { color: var(--crimson); }
+  .camp-body { flex: 1; overflow-y: auto; padding: 12px 14px; }
+  .camp-footer {
+    display: flex; gap: 10px; align-items: center; padding: 10px 14px;
+    background: #150e1c; border-top: 1px solid var(--border);
+  }
+
+  /* DAILY / WEEKLY BANNER */
+  .rotator-bar {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+  }
+  .rot-chip {
+    flex: 1 1 220px; background: #23182e; border: 1px solid #442f59; border-radius: 10px;
+    padding: 7px 10px; font-size: 11px; line-height: 1.35;
+  }
+  .rot-chip b { color: var(--gold); text-transform: uppercase; letter-spacing: 0.6px; }
+
+  /* LOADOUT STRIP (BELL TOLL + MARTIAL + KI) */
+  .loadout-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px; margin-bottom: 12px;
+  }
+  .loadout-box {
+    background: #171020; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+  }
+  .loadout-label { font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 1px; margin-bottom: 6px; text-transform: uppercase; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .pick-pill {
+    padding: 5px 8px; border-radius: 7px; border: 1px solid #423055; background: #241930;
+    color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .pick-pill.selected { background: var(--amber); color: #190c05; border-color: var(--gold); }
+  .pick-pill.locked { opacity: 0.45; cursor: not-allowed; }
+  .mutation-preview {
+    margin-top: 6px; font-size: 11px; color: var(--teal); line-height: 1.3;
+  }
+
+  /* FIGHTER GRID */
+  .fighter-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px;
+  }
+  .fighter-card {
+    background: #20162b; border: 2px solid #39284b; border-radius: 13px; padding: 10px;
+    display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer;
+    transition: border-color .12s ease, transform .1s ease;
+  }
+  .fighter-card.selected { border-color: var(--amber); background: #2a1c38; box-shadow: 0 0 18px rgba(255,123,41,0.25); }
+  .fighter-card.locked { opacity: 0.72; }
+  .portrait-frame {
+    width: 72px; height: 72px; border-radius: 50%; overflow: hidden;
+    border: 2px solid #593e73; background: #140d1a; margin-bottom: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .portrait-frame img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  .fighter-name { font-weight: 900; font-size: 13px; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .tag {
+    display: inline-block; padding: 3px 7px; border-radius: 6px; font-size: 10px; font-weight: 800;
+    background: #2e2040; color: #dcd0ea; margin: 2px;
+  }
+  .tag.ki { background: #1d3540; color: var(--teal); }
+  .tag.spec { background: #3b2030; color: #ff99aa; }
+  .unlock-btn {
+    margin-top: 6px; width: 100%; padding: 6px; border-radius: 8px; border: 1px solid var(--gold);
+    background: #3a2b12; color: var(--gold); font-weight: 900; font-size: 11px; cursor: pointer;
+  }
+
+  /* ARMORY / SPECIES / RELIC LISTS */
+  .list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 9px; }
+  .list-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #20162b; border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px;
+  }
+  .list-title { font-weight: 800; font-size: 13px; color: var(--gold); }
+  .list-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .xp-track { width: 100%; height: 7px; background: #120c18; border-radius: 99px; overflow: hidden; margin-top: 5px; }
+  .xp-fill { height: 100%; background: linear-gradient(90deg, var(--teal), var(--amber)); }
+
+  /* IN-GAME HUD */
+  #hud {
+    position: fixed; inset: 0; pointer-events: none; z-index: 10; display: none;
+  }
+  #hud.active { display: block; }
+  #hudTop {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 10px 12px; gap: 8px;
+  }
+  .hp-box {
+    width: min(230px, 44vw); background: rgba(18,12,24,0.86); border: 1.5px solid #412d54;
+    border-radius: 12px; padding: 7px 10px; pointer-events: auto;
+  }
+  .hp-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 900; margin-bottom: 4px; }
+  .bar-bg { width: 100%; height: 12px; background: #261626; border-radius: 6px; overflow: hidden; position: relative; margin-bottom: 4px; }
+  .bar-fill { height: 100%; transition: width .12s linear; }
+  .bar-hp { background: linear-gradient(90deg, #c9223b, #ff4b64); }
+  .bar-xp { background: linear-gradient(90deg, #2798d8, #44e2ff); }
+  .bar-ki { background: linear-gradient(90deg, #b842ff, #ff8c38); }
+  .bar-txt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; text-shadow: 0 1px 2px #000; }
+
+  .wave-box {
+    background: rgba(18,12,24,0.88); border: 1.5px solid #4a325e; border-radius: 12px;
+    padding: 5px 14px; text-align: center;
+  }
+  .wave-lbl { font-size: 10px; font-weight: 900; color: var(--amber); letter-spacing: 1px; }
+  .wave-time { font-size: 22px; font-weight: 900; line-height: 1.1; }
+  .wave-dist { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+
+  .top-right { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+  .coin-pill {
+    background: rgba(18,12,24,0.88); border: 1.5px solid #4a325e; border-radius: 10px;
+    padding: 6px 10px; font-size: 12px; font-weight: 900; display: flex; gap: 8px;
+  }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 10px; border: 1.5px solid #4a325e;
+    background: rgba(24,16,32,0.9); color: var(--text); font-weight: 900; font-size: 15px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* BOSS HP BAR */
+  #bossBarWrap {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+    width: min(440px, 84vw); display: none; z-index: 11;
+    background: rgba(20,10,20,0.9); border: 2px solid var(--crimson); border-radius: 10px; padding: 5px 10px;
+  }
+  #bossBarWrap.active { display: block; }
+  .boss-title { font-size: 11px; font-weight: 900; color: #ff8da1; letter-spacing: 1.5px; text-align: center; margin-bottom: 3px; }
+
+  /* WEAPON STRIP — Portrait safe anchor above action cluster */
+  #weaponStrip {
+    position: fixed; left: 12px; bottom: 14px; display: flex; gap: 5px; z-index: 11;
+  }
+  @media (orientation: portrait) {
+    #weaponStrip { bottom: 132px; left: 10px; }
+  }
+  .w-slot {
+    width: 32px; height: 32px; border-radius: 8px; background: rgba(22,14,30,0.88);
+    border: 1.5px solid #48345c; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 13px; position: relative;
+  }
+  @media (orientation: portrait) {
+    .w-slot { width: 28px; height: 28px; font-size: 11px; }
+  }
+  .w-tier {
+    position: absolute; bottom: -2px; right: -2px; font-size: 8px; font-weight: 900;
+    padding: 0 3px; border-radius: 4px; background: #140d1a; color: var(--gold); border: 1px solid #555;
+  }
+  .tier-1 { border-color: #7c6f8a; }
+  .tier-2 { border-color: #3db8ff; }
+  .tier-3 { border-color: #c259ff; }
+  .tier-4 { border-color: #ff8829; }
+  .tier-5 { border-color: #ffe047; box-shadow: 0 0 10px rgba(255,224,71,0.6); }
+
+  /* ACTION BUTTONS (BOTTOM RIGHT) */
+  #actionCluster {
+    position: fixed; right: 14px; bottom: 16px; display: flex; align-items: flex-end; gap: 10px;
+    pointer-events: auto; z-index: 12;
+  }
+  .act-btn {
+    border-radius: 50%; border: 2.5px solid rgba(255,255,255,0.28); color: #fff;
+    font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+    line-height: 1.1; transition: transform .08s;
+  }
+  .act-btn:active { transform: scale(0.93); }
+  #btnOverdrive {
+    width: 66px; height: 66px; background: radial-gradient(circle at 35% 30%, #992255, #3d0f27);
+    font-size: 10px;
+  }
+  #btnOverdrive.ready {
+    background: radial-gradient(circle at 35% 30%, #ff527a, #8d1035);
+    border-color: var(--gold); box-shadow: 0 0 22px rgba(255,82,122,0.8);
+  }
+  #btnSpecial {
+    width: 82px; height: 82px; background: radial-gradient(circle at 35% 30%, #25b8a4, #0d4b46);
+    font-size: 11px;
+  }
+  #btnSpecial.cooling { opacity: 0.6; filter: grayscale(0.4); }
+
+  /* ULT CUT-IN OVERLAY (90s ANIME FLASH) */
+  #ultCutin {
+    position: fixed; inset: 0; pointer-events: none; z-index: 30; display: none;
+    align-items: center; justify-content: center;
+    background: linear-gradient(12deg, rgba(229,57,85,0.35), rgba(18,10,24,0.82), rgba(255,123,41,0.35));
+  }
+  #ultCutin.active { display: flex; }
+  .cutin-strip {
+    width: 100%; height: min(200px, 34vh); background: #0d0712;
+    border-top: 4px solid var(--gold); border-bottom: 4px solid var(--crimson);
+    display: flex; align-items: center; justify-content: center; gap: 18px; overflow: hidden;
+    box-shadow: 0 0 50px rgba(229,57,85,0.75);
+  }
+  .cutin-strip img { height: 100%; width: auto; object-fit: cover; }
+  .cutin-text {
+    font-size: clamp(22px, 5vw, 44px); font-weight: 900; font-style: italic;
+    color: var(--gold); text-shadow: 0 4px 0 #590c1d; letter-spacing: 2px;
+  }
+
+  /* SHOP / LEVELUP / PAUSE / RESULT MODALS */
+  .modal-card {
+    width: min(640px, 95vw); max-height: 92vh; overflow-y: auto;
+    background: var(--panel); border: 2px solid var(--amber); border-radius: 16px;
+    padding: 14px; box-shadow: 0 14px 48px rgba(0,0,0,0.85);
+  }
+  .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+  @media (max-width: 440px) { .shop-grid { grid-template-columns: 1fr; } }
+  .shop-item {
+    background: #221730; border: 1.5px solid #443059; border-radius: 12px; padding: 10px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  }
+  .shop-item.locked { border-color: var(--teal); }
+  .shop-item.sold { opacity: 0.35; pointer-events: none; }
+  .shop-top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 900; }
+  .shop-name { font-size: 14px; font-weight: 900; color: #fff; }
+  .shop-sub { font-size: 11px; color: var(--teal); font-weight: 700; }
+  .shop-buy {
+    width: 100%; padding: 8px; border-radius: 8px; border: none; background: var(--gold);
+    color: #1c1104; font-weight: 900; font-size: 13px; cursor: pointer;
+  }
+  .shop-buy:disabled { background: #362a42; color: #7e708c; cursor: not-allowed; }
+  .bag-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px; }
+  .bag-slot {
+    flex: 1 1 78px; min-height: 54px; background: #171020; border: 1.5px solid #3c2a4f;
+    border-radius: 10px; padding: 5px; text-align: center; font-size: 10px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .draft-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
+  .draft-card {
+    background: #231832; border: 2px solid #523b6e; border-radius: 12px; padding: 14px 10px;
+    text-align: center; cursor: pointer;
+  }
+  .draft-card:hover { border-color: var(--gold); }
+  .toast {
+    position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+    background: rgba(18,12,24,0.95); border: 1.5px solid var(--gold); color: var(--gold);
+    padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    z-index: 40; display: none; text-align: center; pointer-events: none;
+  }
+  .toast.show { display: block; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
+
+<!-- 90s ANIME ULT CUT-IN -->
+<div id="ultCutin">
+  <div class="cutin-strip">
+    <img id="cutinImg" src="./sprites/hero_ult.png" alt="Feral Break" />
+    <div class="cutin-text" id="cutinText">FERAL BREAK!</div>
+  </div>
+</div>
+
+<!-- TITLE SCREEN -->
+<section id="titleScreen" class="screen active">
+  <div class="title-card">
+    <img class="studio-logo" src="./sprites/logo_fambam_vegas.png" alt="FamBam Studios" onerror="this.style.display='none'" />
+    <div class="game-title">HOLLOW BELL</div>
+    <div class="subtitle">Lantern Hollow • 20-Wave Hardcore ARPG</div>
+    <div class="patch-pill"><span class="dot-live"></span><span id="patchBadge">LOADING LIVE PATCH...</span></div>
+    <button class="btn-primary" id="btnEnterRefuge">ENTER THE REFUGE</button>
+    <div style="display:flex; gap:8px; margin-top:10px; justify-content:center;">
+      <button class="btn-sec" id="btnToggleMute">SFX: ON</button>
+      <button class="btn-sec" id="btnResetSave">RESET SAVE</button>
+    </div>
+    <div style="margin-top:10px; font-size:11px; color:var(--muted);">
+      Touch Joystick / WASD + Space (Special) + E (Overdrive) / Xbox Gamepad
+    </div>
+  </div>
+</section>
+
+<!-- REFUGE / CAMP SCREEN -->
+<section id="campScreen" class="screen safe-left">
+  <div class="panel-shell">
+    <div class="camp-header">
+      <div class="tab-row">
+        <button class="btn-sec active" data-tab="fighters">FIGHTERS</button>
+        <button class="btn-sec" data-tab="species">SPECIES</button>
+        <button class="btn-sec" data-tab="armory">ARMORY</button>
+        <button class="btn-sec" data-tab="relics">RELICS</button>
+      </div>
+      <div class="currencies">
+        <span class="cur-coin">● <span id="metaCoins">0</span></span>
+        <span class="cur-shard">◆ <span id="metaShards">0</span></span>
+        <span class="cur-heart">♥ <span id="metaRelicsCount">0</span>/6</span>
+        <button class="btn-sec" id="btnBackTitle">TITLE</button>
+      </div>
+    </div>
+    <div class="camp-body" id="campBody"></div>
+    <div class="camp-footer">
+      <button class="btn-sec" id="btnCampMute">SFX</button>
+      <button class="btn-primary" id="btnStartRun">START WAVE 1</button>
+    </div>
+  </div>
+</section>
+
+<!-- IN-GAME HUD -->
+<div id="hud">
+  <div id="hudTop">
+    <div class="hp-box">
+      <div class="hp-head">
+        <span id="hudName">RACCOON</span>
+        <span id="hudLv" style="color:var(--teal);">LV 1</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill bar-hp" id="hpFill" style="width:100%"></div><div class="bar-txt" id="hpTxt">100/100</div></div>
+      <div class="bar-bg" style="height:6px;"><div class="bar-fill bar-xp" id="xpFill" style="width:0%"></div></div>
+      <div class="bar-bg" style="height:6px; margin-bottom:0;"><div class="bar-fill bar-ki" id="kiFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="wave-box">
+      <div class="wave-lbl" id="hudWave">WAVE 1/20 • TOLL I</div>
+      <div class="wave-time" id="hudTime">35</div>
+      <div class="wave-dist" id="hudDist">SUNKEN STRIP</div>
+    </div>
+
+    <div class="top-right">
+      <div class="coin-pill">
+        <span class="cur-coin">● <span id="runCoins">0</span></span>
+        <span class="cur-shard">◆ <span id="runShards">0</span></span>
+      </div>
+      <button class="icon-btn" id="btnPause">❚❚</button>
+    </div>
+  </div>
+
+  <div id="bossBarWrap">
+    <div class="boss-title" id="bossTitle">THE RAVEN — CORVID SOVEREIGN</div>
+    <div class="bar-bg" style="height:14px; margin:0;"><div class="bar-fill bar-hp" id="bossFill" style="width:100%"></div><div class="bar-txt" id="bossHpTxt"></div></div>
+  </div>
+
+  <div id="weaponStrip"></div>
+
+  <div id="actionCluster">
+    <button class="act-btn" id="btnOverdrive">
+      <span id="odLabel">KI</span>
+      <span id="odPct">0%</span>
+    </button>
+    <button class="act-btn" id="btnSpecial">
+      <span id="spLabel">DASH</span>
+      <span id="spSub" style="font-size:9px;">READY</span>
+    </button>
+  </div>
+</div>
+
+<!-- BETWEEN-WAVE SHOP MODAL -->
+<section id="shopScreen" class="screen">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div>
+        <div style="font-size:19px; font-weight:900; color:var(--gold);" id="shopTitle">SHOP — WAVE 1 CLEAR</div>
+        <div style="font-size:11px; color:var(--muted);" id="shopSub">Banked 50% uncollected coins • Healed 15% HP</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="cur-coin" style="font-weight:900; font-size:16px;">● <span id="shopCoins">0</span></span>
+        <button class="btn-sec" id="btnReroll" style="background:#3d2b12; color:var(--gold); border-color:var(--gold);">REROLL ●8</button>
+      </div>
+    </div>
+    <div class="shop-grid" id="shopGrid"></div>
+    <div style="font-size:11px; font-weight:800; color:var(--muted); display:flex; justify-content:space-between;">
+      <span id="bagHeader">WEAPONS (1/6) — Tap matching tier to MERGE, or tap twice to SELL</span>
+      <span id="evoHint" style="color:var(--gold);"></span>
+    </div>
+    <div class="bag-row" id="bagRow"></div>
+    <div id="gadgetTags" style="font-size:11px; color:var(--teal); margin-bottom:10px;"></div>
+    <button class="btn-primary" id="btnNextWave">START WAVE 2</button>
+  </div>
+</section>
+
+<!-- LEVEL-UP DRAFT MODAL -->
+<section id="draftScreen" class="screen">
+  <div class="modal-card" style="max-width:560px; text-align:center;">
+    <div style="font-size:20px; font-weight:900; color:var(--teal);">LEVEL UP! CHOOSE 1 BOON</div>
+    <div style="font-size:11px; color:var(--muted);">Hardcore scaling — choose wisely</div>
+    <div class="draft-grid" id="draftGrid"></div>
+  </div>
+</section>
+
+<!-- PAUSE MODAL -->
+<section id="pauseScreen" class="screen">
+  <div class="modal-card" style="max-width:380px; text-align:center;">
+    <div style="font-size:22px; font-weight:900; color:var(--gold); margin-bottom:4px;">PAUSED</div>
+    <div style="font-size:11px; color:var(--teal); margin-bottom:14px;" id="pausePatchInfo"></div>
+    <button class="btn-primary" id="btnResume" style="margin-bottom:8px;">RESUME RUN</button>
+    <button class="btn-sec" id="btnPauseMute" style="width:100%; margin-bottom:8px;">TOGGLE SFX</button>
+    <button class="btn-sec" id="btnAbandon" style="width:100%; border-color:var(--crimson); color:#ff889a;">RETREAT TO REFUGE (BANK 50%)</button>
+  </div>
+</section>
+
+<!-- RUN SUMMARY / RESULT MODAL -->
+<section id="resultScreen" class="screen">
+  <div class="modal-card" style="max-width:460px; text-align:center;">
+    <div style="font-size:26px; font-weight:900; margin-bottom:4px;" id="resTitle">THE BELL TOLLS</div>
+    <div style="font-size:12px; color:var(--muted); margin-bottom:12px;" id="resOmen"></div>
+    <div id="resStats" style="background:#171020; border:1px solid var(--border); border-radius:12px; padding:12px; text-align:left; font-size:13px; line-height:1.7; margin-bottom:14px;"></div>
+    <button class="btn-primary" id="btnResultRefuge">RETURN TO REFUGE</button>
+  </div>
+</section>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. LIVE-OPS PATCH LOADER (FETCHES ./live_patch.json WITH SAFE FALLBACK)
+  // =========================================================================
+  const DEFAULT_PATCH = {
+    patch_version: '1.0.0-hardcore',
+    updated_at: '2026-12-25',
+    studio: 'FamBam Studios',
+    economy: {
+      wave1_coin_cap: 24,
+      wave_coin_growth: 1.16,
+      uncollected_bank_ratio: 0.50,
+      between_wave_heal_pct: 0.15,
+      reroll_costs: [8, 14, 22, 32, 46],
+      t1_weapon_price_range: [24, 32],
+      gadget_price_range: [40, 64]
+    },
+    combat: {
+      total_waves: 20,
+      starter_dmg_range: [10, 16],
+      wave1_enemy_hp_range: [38, 55],
+      enemy_projectile_hp_pct: 0.20,
+      anti_afk_stationary_sec: 1.5,
+      anti_afk_blister_hp_pct: 0.22,
+      bell_toll_multipliers: {
+        I:   { hp: 1.0,  dmg: 1.0,  loot: 1.0 },
+        II:  { hp: 1.45, dmg: 1.25, loot: 1.4 },
+        III: { hp: 2.0,  dmg: 1.55, loot: 1.9 },
+        IV:  { hp: 2.8,  dmg: 1.90, loot: 2.6 },
+        V:   { hp: 3.8,  dmg: 2.35, loot: 3.5 }
+      }
+    },
+    boss_relics: [
+      { id: 'ravens_talon',      name: "Raven's Talon",         drop_wave: 20, base_chance: 0.18, effect: '+12% Crit Dmg & Bleed' },
+      { id: 'first_heart_shard', name: 'First Heart Shard',     drop_wave: 20, base_chance: 0.15, effect: '+25 Max HP & 2% Lifesteal' },
+      { id: 'broken_clapper',    name: 'Broken Bell Clapper',   drop_wave: 15, base_chance: 0.20, effect: '+18% Ki Charge' },
+      { id: 'copper_ground_rod', name: 'Copper Grounding Rod',  drop_wave: 10, base_chance: 0.22, effect: '-20% Blister & Hazard Dmg' },
+      { id: 'tally_chain',       name: "Broker's Tally Chain",  drop_wave: 5,  base_chance: 0.25, effect: '+10% Coin Bank Ratio' },
+      { id: 'lantern_wick',      name: 'Hide Wards Wick',       drop_wave: 5,  base_chance: 0.25, effect: '+5% Between-Wave Heal' }
+    ]
+  };
+
+  let PATCH = JSON.parse(JSON.stringify(DEFAULT_PATCH));
+  let PATCH_STATUS = 'EMBEDDED';
+
+  async function bootLiveOps() {
+    // Register PWA Service Worker
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    try {
+      const res = await fetch('./live_patch.json?t=' + Date.now(), { cache: 'no-store' });
+      if (res.ok) {
+        const remote = await res.json();
+        if (remote && remote.economy && remote.combat) {
+          PATCH = {
+            ...DEFAULT_PATCH,
+            ...remote,
+            economy: { ...DEFAULT_PATCH.economy, ...(remote.economy || {}) },
+            combat: { ...DEFAULT_PATCH.combat, ...(remote.combat || {}) },
+            boss_relics: Array.isArray(remote.boss_relics) ? remote.boss_relics : DEFAULT_PATCH.boss_relics
+          };
+          PATCH_STATUS = 'LIVE';
+        }
+      }
+    } catch (_) {
+      PATCH_STATUS = 'OFFLINE';
+    }
+    const badge = document.getElementById('patchBadge');
+    if (badge) badge.textContent = `PATCH ${PATCH.patch_version} • ${PATCH_STATUS}`;
+    const pInfo = document.getElementById('pausePatchInfo');
+    if (pInfo) pInfo.textContent = `FamBam Live-Ops • ${PATCH.patch_version} (${PATCH_STATUS})`;
+  }
+
+  // =========================================================================
+  // 2. HD SPRITES LOADER (DROP-IN READY FOR ./sprites/)
+  // =========================================================================
+  const SPRITES = {};
+  const SPRITE_FILES = {
+    logo:     './sprites/logo_fambam_vegas.png',
+    raccoon:  './sprites/hero_raccoon.png',
+    ult:      './sprites/hero_ult.png',
+    hyena:    './sprites/enemy_hyena.png',
+    raven:    './sprites/boss_raven.png',
+    // Future drop-in fighter PNGs (auto-activate when dropped into sprites/):
+    pitbull:  './sprites/hero_pitbull.png',
+    crypto:   './sprites/hero_crypto.png',
+    tabby:    './sprites/hero_tabby.png',
+    capybara: './sprites/hero_capybara.png'
+  };
+  Object.entries(SPRITE_FILES).forEach(([key, src]) => {
+    const img = new Image();
+    img.onload = () => { SPRITES[key] = img; };
+    img.onerror = () => { SPRITES[key] = null; };
+    img.src = src;
+  });
+
+  // 90s Cel-Shaded SVG Fallback Portraits for Fighters without PNG yet
+  function makeSvgPortrait(id) {
+    const svgs = {
+      raccoon: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#1c1426"/><circle cx="40" cy="44" r="24" fill="#77717f" stroke="#111" stroke-width="3"/><polygon points="20,26 15,8 33,20" fill="#5b5463" stroke="#111" stroke-width="3"/><polygon points="60,26 65,8 47,20" fill="#5b5463" stroke="#111" stroke-width="3"/><rect x="17" y="34" width="46" height="14" rx="7" fill="#1b1822"/><circle cx="30" cy="41" r="4" fill="#ffae34"/><circle cx="50" cy="41" r="4" fill="#ffae34"/><path d="M18,60 Q40,52 62,60 L66,76 L14,76 Z" fill="#b8293d" stroke="#111" stroke-width="3"/></svg>`,
+      pitbull: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#1f1419"/><polygon points="19,28 16,10 32,22" fill="#6b4b38" stroke="#111" stroke-width="3"/><polygon points="61,28 64,10 48,22" fill="#6b4b38" stroke="#111" stroke-width="3"/><rect x="16" y="20" width="48" height="44" rx="16" fill="#7c563f" stroke="#111" stroke-width="3"/><path d="M24,22 L32,38 M52,24 L46,42" stroke="#3c261b" stroke-width="4"/><circle cx="30" cy="37" r="4" fill="#ffc43d"/><circle cx="50" cy="37" r="4" fill="#ffc43d"/><rect x="26" y="46" width="28" height="14" rx="5" fill="#d7c4b0" stroke="#111" stroke-width="2.5"/><path d="M31,54 H49" stroke="#111" stroke-width="3"/></svg>`,
+      crypto: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#1b1815"/><polygon points="22,26 16,6 35,20" fill="#9c7a56" stroke="#111" stroke-width="3"/><polygon points="58,26 64,6 45,20" fill="#9c7a56" stroke="#111" stroke-width="3"/><polygon points="18,30 62,30 52,64 40,70 28,64" fill="#a88662" stroke="#111" stroke-width="3"/><circle cx="30" cy="40" r="6" fill="#2c211a" stroke="#d8a23e" stroke-width="2.5"/><circle cx="30" cy="40" r="2.5" fill="#3de2c8"/><circle cx="50" cy="40" r="4" fill="#ffbe33"/><path d="M30,56 H50 M34,53 V59 M40,53 V59 M46,53 V59" stroke="#d0d4dc" stroke-width="2.5"/></svg>`,
+      tabby: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#21121a"/><polygon points="20,28 16,8 34,22" fill="#e67e2b" stroke="#111" stroke-width="3"/><polygon points="60,28 64,8 46,22" fill="#e67e2b" stroke="#111" stroke-width="3"/><circle cx="40" cy="44" r="23" fill="#ee8a33" stroke="#111" stroke-width="3"/><path d="M34,22 V31 M40,21 V32 M46,22 V31" stroke="#8a3811" stroke-width="3"/><polygon points="25,40 35,38 33,44" fill="#ffeb57"/><polygon points="55,40 45,38 47,44" fill="#ffeb57"/><path d="M18,64 Q40,56 62,64 L66,78 L14,78 Z" fill="#c9243b" stroke="#111" stroke-width="3"/></svg>`,
+      capybara: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#152124"/><rect x="17" y="24" width="46" height="42" rx="15" fill="#8b6547" stroke="#111" stroke-width="3"/><circle cx="40" cy="18" r="8" fill="#ffd633" stroke="#111" stroke-width="2.5"/><path d="M40,10 L44,6" stroke="#3aa84d" stroke-width="3"/><line x1="25" y1="39" x2="34" y2="39" stroke="#111" stroke-width="3.5"/><line x1="46" y1="39" x2="55" y2="39" stroke="#111" stroke-width="3.5"/><path d="M16,62 L64,54 L66,76 L14,76 Z" fill="#d98926" stroke="#111" stroke-width="3"/></svg>`
+    };
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svgs[id] || svgs.raccoon);
+  }
+
+  // =========================================================================
+  // 3. SYNTHESIZED WEB AUDIO (90s ANIME IMPACTS + HOLLOW BELL LUB-DUB)
+  // =========================================================================
+  let audioCtx = null;
+  let muted = false;
+  function ensureAudio() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function sfx(type) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    if (type === 'hit') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(175, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.06);
+      g.gain.setValueAtTime(0.11, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+      osc.start(now); osc.stop(now + 0.07);
+    } else if (type === 'coin') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(920, now);
+      osc.frequency.setValueAtTime(1320, now + 0.04);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.start(now); osc.stop(now + 0.12);
+    } else if (type === 'bell') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(86, now);
+      osc.frequency.exponentialRampToValueAtTime(54, now + 0.65);
+      g.gain.setValueAtTime(0.16, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+      osc.start(now); osc.stop(now + 0.72);
+    } else if (type === 'special') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.16);
+      g.gain.setValueAtTime(0.12, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+      osc.start(now); osc.stop(now + 0.18);
+    } else if (type === 'hurt') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(130, now);
+      osc.frequency.linearRampToValueAtTime(42, now + 0.14);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.start(now); osc.stop(now + 0.16);
+    }
+  }
+
+  // =========================================================================
+  // 4. CANONICAL GAME DATA (CANONICAL 6-DOMAIN KI — 5 FIGHTERS, 4 MARTIAL, 4 KI)
+  // =========================================================================
+  const FIGHTERS = [
+    {
+      id: 'raccoon', name: 'RACCOON SHINOBI', short: 'RACCOON',
+      kiMix: 'FERAL + KURO-BELL',
+      specialName: 'SHADOW DASH', specialShort: 'DASH', specialCd: 4.5,
+      starterWeapon: 'kunai', speciesGadget: 'smoke_caltrops',
+      hp: 95, spd: 205, armor: 1, crit: 0.15, regen: 0,
+      color: '#7d7588', accent: '#c92a42',
+      unlockCoins: 0, unlockShards: 0,
+      passiveDesc: 'Dash leaves a smoke decoy; +15% Crit & +10% Speed.'
+    },
+    {
+      id: 'pitbull', name: 'BRINDLE PIT BULL', short: 'PIT BULL',
+      kiMix: 'FERAL + SOLAR-STEAM',
+      specialName: 'HAYMAKER SLAM', specialShort: 'SLAM', specialCd: 5.2,
+      starterWeapon: 'knuckles', speciesGadget: 'wet_wraps',
+      hp: 132, spd: 178, armor: 4, crit: 0.08, regen: 0.3,
+      color: '#7c563f', accent: '#f5c147',
+      unlockCoins: 0, unlockShards: 0,
+      passiveDesc: 'Lockjaw Grit: +30 HP, +3 Armor, Slam grants brief shield.'
+    },
+    {
+      id: 'crypto', name: 'CRYPTO WIRE-JAW', short: 'CRYPTO',
+      kiMix: 'FERAL + DREAD-SCRAP',
+      specialName: 'FLAK MINE', specialShort: 'MINE', specialCd: 4.8,
+      starterWeapon: 'flak', speciesGadget: 'sand_bucket',
+      hp: 100, spd: 192, armor: 2, crit: 0.10, regen: 0,
+      color: '#a88662', accent: '#3de2c8',
+      unlockCoins: 180, unlockShards: 0,
+      passiveDesc: 'Gasket pack-rat zaps nearby foes; +25% Gadget & Blast radius.'
+    },
+    {
+      id: 'tabby', name: 'ORANGE TABBY', short: 'TABBY',
+      kiMix: 'FERAL + SORA-TIDE',
+      specialName: 'POUNCE REND', specialShort: 'POUNCE', specialCd: 4.0,
+      starterWeapon: 'fan', speciesGadget: 'crimson_ribbon',
+      hp: 90, spd: 215, armor: 1, crit: 0.18, regen: 0,
+      color: '#ee8a33', accent: '#ff3b5c',
+      unlockCoins: 320, unlockShards: 4,
+      passiveDesc: 'Nine-Lives Flow: +20% Atk Spd, Bleed claws, KO refunds 50% CD.'
+    },
+    {
+      id: 'capybara', name: 'CAPYBARA MASTER', short: 'CAPYBARA',
+      kiMix: 'SORA-TIDE + SOLAR-STEAM',
+      specialName: 'BOILING PALM', specialShort: 'PALM', specialCd: 5.5,
+      starterWeapon: 'censer', speciesGadget: 'yuzu_crown',
+      hp: 124, spd: 175, armor: 3, crit: 0.08, regen: 1.0,
+      color: '#8b6547', accent: '#ffda47',
+      unlockCoins: 480, unlockShards: 8,
+      passiveDesc: 'Hot-Spring Aura: clears enemy bolts on Palm + steady regen.'
+    }
+  ];
+
+  const MARTIAL_DISCIPLINES = [
+    { id: 'muay_thai',    name: 'MUAY THAI',     short: 'Shred + Bleed',  note: 'Special shreds armor and applies heavy stacking Bleed.' },
+    { id: 'lucha_catch',  name: 'LUCHA & CATCH', short: 'Pull + Slam AoE', note: 'Special yanks nearby foes inward and slams them for radial AoE.' },
+    { id: 'kyokushin',    name: 'KYOKUSHIN',     short: 'Poise + Stun',   note: 'Special grants 1.2s hyper-armor poise and stuns hit targets.' },
+    { id: 'intercepting', name: 'INTERCEPTING',  short: 'Slip + Crit',    note: 'Special grants brief i-frames and guarantees a 2x counter-crit.' }
+  ];
+
+  const KI_DISCIPLINES = [
+    { id: 'sora_tide',   name: 'SORA-TIDE',   origin: 'Open Sky & Wind',    note: 'Refunds 25% Special CD + fires a wind-cycling secondary ripple.' },
+    { id: 'solar_steam', name: 'SOLAR-STEAM', origin: 'Clean Hot Springs',  note: 'Vents a scalding steam ring that heals 6 HP and burns intruders.' },
+    { id: 'kuro_bell',   name: 'KURO-BELL',   origin: 'Sworn Blood Debt',   note: 'Spends 6% HP to apply Bell Debt; executes enemies under 22% HP.' },
+    { id: 'dread_ki',    name: 'DREAD-KI',    origin: 'Scream-Toll Echo',   note: 'Inflicts Fear panic + 40% enemy slow. (Unlocks after Bell Toll II+ Raven)' }
+  ];
+
+  const WEAPONS = [
+    { id: 'kunai',    name: 'Twin Kunai',     icon: '🗡️', baseDmg: 11, cd: 0.62, range: 260, proj: 1, pierce: 1, spd: 460, price: 25, evoWith: 'bell_hourglass', evoName: 'PHANTOM FANGS' },
+    { id: 'knuckles', name: 'Brass Knuckles', icon: '🥊', baseDmg: 15, cd: 0.72, range: 115, melee: true, aoe: 62, price: 24, evoWith: 'blood_charm',   evoName: 'IRON JAW BREAKERS' },
+    { id: 'flak',     name: 'Flak Launcher',  icon: '💥', baseDmg: 10, cd: 1.05, range: 230, proj: 3, spread: 0.34, spd: 390, price: 28, evoWith: 'copper_coil', evoName: 'SCRAPSTORM CANNON' },
+    { id: 'fan',      name: 'Razor Fan',      icon: '🪭', baseDmg: 12, cd: 0.78, range: 220, proj: 2, pierce: 2, spd: 420, price: 26, evoWith: 'wind_talisman', evoName: 'CRIMSON CYCLONE' },
+    { id: 'censer',   name: 'Steam Censer',   icon: '♨️', baseDmg: 13, cd: 0.95, range: 155, melee: true, aoe: 92, burn: true, price: 28, evoWith: 'hot_towel', evoName: 'SOLAR BOILER' },
+    { id: 'rebar',    name: 'Rebar Spear',    icon: '🔱', baseDmg: 16, cd: 0.88, range: 190, proj: 1, pierce: 3, spd: 520, price: 29 },
+    { id: 'hammer',   name: 'Bell Hammer',    icon: '🔨', baseDmg: 16, cd: 1.15, range: 130, melee: true, aoe: 88, stun: 0.35, price: 31 },
+    { id: 'shredder', name: 'Sonic Shredder', icon: '📡', baseDmg: 11, cd: 0.85, range: 250, proj: 2, slow: 0.3, spd: 440, price: 32 }
+  ];
+
+  const GADGETS = [
+    { id: 'blood_charm',    name: 'Blood Charm',      icon: '🩸', desc: '+4% Lifesteal (EVO: Knuckles)',    price: 46, mod: { lifesteal: 0.04 } },
+    { id: 'bell_hourglass', name: 'Bell Hourglass',   icon: '⏳', desc: '-10% Cooldown (EVO: Kunai)',       price: 48, mod: { haste: 0.10 } },
+    { id: 'copper_coil',    name: 'Copper Coil',      icon: '⚡', desc: '+14% Blast/Proj DMG (EVO: Flak)',  price: 44, mod: { dmgPct: 0.14 } },
+    { id: 'wind_talisman',  name: 'Sora Wind Chime',  icon: '🎐', desc: '+10% Move Spd & Crit (EVO: Fan)',  price: 44, mod: { spdPct: 0.10, crit: 0.06 } },
+    { id: 'hot_towel',      name: 'Hot-Spring Towel', icon: '♨️', desc: '+20 Max HP & +0.6 Regen (EVO)',    price: 46, mod: { maxHp: 20, regen: 0.6 } },
+    { id: 'iron_plate',     name: 'Scrap Plate',      icon: '🛡️', desc: '+3 Armor & +12 Max HP',            price: 42, mod: { armor: 3, maxHp: 12 } },
+    { id: 'magnet_core',    name: 'Salvage Magnet',   icon: '🧲', desc: '+45% Pickup Pull Range',           price: 40, mod: { magnet: 0.45 } },
+    { id: 'tally_token',    name: 'Broker Tally',     icon: '🪙', desc: '+12% Coin Value',                  price: 54, mod: { greed: 0.12 } },
+    // Species Mastery Unlockable Gadgets (unlocked at Species Lv 3 for each animal)
+    { id: 'smoke_caltrops', name: 'Smoke Caltrops',   icon: '💨', desc: '[Raccoon] +12% Crit & +8% Spd',    price: 52, species: 'raccoon', mod: { crit: 0.12, spdPct: 0.08 } },
+    { id: 'wet_wraps',      name: 'Wet-Concrete Wraps',icon:'🩹', desc: '[Pit Bull] +28 HP & +2 Armor',     price: 52, species: 'pitbull', mod: { maxHp: 28, armor: 2 } },
+    { id: 'sand_bucket',    name: "Gasket's Bucket",  icon: '🪣', desc: '[Crypto] +22% DMG & -15% Hazard',  price: 54, species: 'crypto',  mod: { dmgPct: 0.22, hazardRes: 0.15 } },
+    { id: 'crimson_ribbon', name: 'Crimson Ribbon',   icon: '🎀', desc: '[Tabby] +16% Atk Spd & +8% Crit',  price: 54, species: 'tabby',   mod: { haste: 0.16, crit: 0.08 } },
+    { id: 'yuzu_crown',     name: 'Yuzu Crown',       icon: '🍋', desc: '[Capybara] +1.4 Regen & +18 HP',   price: 56, species: 'capybara',mod: { regen: 1.4, maxHp: 18 } }
+  ];
+
+  const ARMORY_DEFS = [
+    { id: 'hp',     name: 'BASE HP',     desc: '+12 Max HP / rank',      baseCost: 35, mult: 1.45, max: 10 },
+    { id: 'dmg',    name: 'BASE DMG',    desc: '+6% Weapon DMG / rank',  baseCost: 42, mult: 1.50, max: 10 },
+    { id: 'armor',  name: 'IRON HIDE',   desc: '+1 Armor / rank',        baseCost: 45, mult: 1.55, max: 10 },
+    { id: 'crit',   name: 'FERAL EDGE',  desc: '+3% Crit Chance / rank', baseCost: 40, mult: 1.48, max: 10 },
+    { id: 'coins',  name: 'START COINS', desc: '+6 Start Coins / rank',  baseCost: 38, mult: 1.50, max: 10 },
+    { id: 'magnet', name: 'MAGNET',      desc: '+20% Pull Range / rank', baseCost: 30, mult: 1.40, max: 10 }
+  ];
+
+  const OMENS = [
+    'The Hollow Bell rings once. The Raven has grown stronger.',
+    'Marrow-Silt seeps beneath the concrete. The Hide Wards still sleep.',
+    'Two ancient hearts beat below the pit. You will descend again.',
+    'The Scream-Toll echoes down the drainage vault. Hold your stance.',
+    'A fighter falls in the dusk so the upper streets stay warm at dawn.'
+  ];
+
+  const TOLL_NAMES = ['I', 'II', 'III', 'IV', 'V'];
+
+  // =========================================================================
+  // 5. PERSISTENT META SAVE (LOCALSTORAGE) + AUTO-ROTATING DAILY/WEEKLY
+  // =========================================================================
+  const SAVE_KEY = 'hollow_bell_official_save_v1';
+  function defaultSave() {
+    return {
+      coins: 40,
+      shards: 0,
+      unlockedFighters: ['raccoon', 'pitbull'],
+      selectedFighter: 'raccoon',
+      selectedMartial: 'muay_thai',
+      selectedKi: 'sora_tide',
+      selectedToll: 'I',
+      maxTollUnlocked: 1, // 1..5
+      dreadKiUnlocked: false,
+      armory: { hp: 0, dmg: 0, armor: 0, crit: 0, coins: 0, magnet: 0 },
+      speciesXp: { raccoon: 0, pitbull: 0, crypto: 0, tabby: 0, capybara: 0 },
+      relics: [],
+      dailyClaimedKey: '',
+      totalRuns: 0,
+      bestWave: 0
+    };
+  }
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return defaultSave();
+      const parsed = JSON.parse(raw);
+      return {
+        ...defaultSave(),
+        ...parsed,
+        armory: { ...defaultSave().armory, ...(parsed.armory || {}) },
+        speciesXp: { ...defaultSave().speciesXp, ...(parsed.speciesXp || {}) }
+      };
+    } catch (_) { return defaultSave(); }
+  }
+  function persistSave() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (_) {}
+  }
+  let SAVE = loadSave();
+
+  function speciesLevel(id) {
+    const xp = SAVE.speciesXp[id] || 0;
+    // Slow-burn Diablo grind: 10 levels (0 to 10)
+    let lv = 1;
+    let req = 120;
+    let rem = xp;
+    while (lv < 10 && rem >= req) {
+      rem -= req;
+      lv++;
+      req = Math.floor(req * 1.48);
+    }
+    return { lv, rem, req };
+  }
+
+  function hasRelic(id) { return SAVE.relics.includes(id); }
+
+  function getRotators() {
+    const now = new Date();
+    const dayKey = `${now.getUTCFullYear()}-${now.getUTCMonth()+1}-${now.getUTCDate()}`;
+    const dayHash = Array.from(dayKey).reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const weekNum = Math.floor(now.getTime() / (7 * 86400000));
+    const bounties = [
+      { title: 'CLIP THE WINGS', desc: 'Reach Wave 5+ in a run', rewardCoins: 45, rewardShards: 1, check: (r) => r.wave >= 5 },
+      { title: 'BLEED THE SUMP', desc: 'Slay 75+ enemies in one run', rewardCoins: 55, rewardShards: 1, check: (r) => r.kills >= 75 },
+      { title: 'IRON DISCIPLINE', desc: 'Trigger 8+ Martial×Ki Specials', rewardCoins: 50, rewardShards: 1, check: (r) => r.specialsUsed >= 8 },
+      { title: 'BELL CHALLENGER', desc: 'Reach Wave 10+ Mid-Boss', rewardCoins: 80, rewardShards: 2, check: (r) => r.wave >= 10 }
+    ];
+    const mutators = [
+      { name: 'HIGH DREAD WIND', desc: 'Enemies +10% Speed, +15% Species XP', enemySpd: 1.10, xpMult: 1.15, coinMult: 1.0 },
+      { name: 'SCALDING STEAM',  desc: '+10% Player DMG, Blisters +15% faster', enemySpd: 1.0, xpMult: 1.10, coinMult: 1.0, blisterMult: 0.85 },
+      { name: 'BROKER TALLY',    desc: '+12% Coin Drops, Elites +15% HP', enemySpd: 1.0, xpMult: 1.0, coinMult: 1.12, eliteHp: 1.15 }
+    ];
+    return {
+      dayKey,
+      bounty: bounties[dayHash % bounties.length],
+      mutator: mutators[weekNum % mutators.length]
+    };
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  // =========================================================================
+  // 6. CAMP / REFUGE UI RENDERER
+  // =========================================================================
+  let campTab = 'fighters';
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('hud').classList.remove('active');
+    if (id === 'game') {
+      document.getElementById('hud').classList.add('active');
+    } else if (id) {
+      document.getElementById(id).classList.add('active');
+    }
+  }
+
+  function renderCamp() {
+    document.getElementById('metaCoins').textContent = Math.floor(SAVE.coins);
+    document.getElementById('metaShards').textContent = SAVE.shards;
+    document.getElementById('metaRelicsCount').textContent = SAVE.relics.length;
+    document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === campTab));
+
+    const body = document.getElementById('campBody');
+    const rot = getRotators();
+    const dailyDone = SAVE.dailyClaimedKey === rot.dayKey;
+
+    if (campTab === 'fighters') {
+      const f = FIGHTERS.find(x => x.id === SAVE.selectedFighter) || FIGHTERS[0];
+      const mObj = MARTIAL_DISCIPLINES.find(x => x.id === SAVE.selectedMartial) || MARTIAL_DISCIPLINES[0];
+      const kObj = KI_DISCIPLINES.find(x => x.id === SAVE.selectedKi) || KI_DISCIPLINES[0];
+
+      body.innerHTML = `
+        <div class="rotator-bar">
+          <div class="rot-chip"><b>DAILY BOUNTY (${dailyDone ? 'CLAIMED' : 'ACTIVE'}):</b> ${rot.bounty.title} — ${rot.bounty.desc} (+${rot.bounty.rewardCoins}●, +${rot.bounty.rewardShards}◆)</div>
+          <div class="rot-chip"><b>WEEKLY MUTATOR:</b> ${rot.mutator.name} — ${rot.mutator.desc}</div>
+        </div>
+        <div class="loadout-grid">
+          <div class="loadout-box">
+            <div class="loadout-label">BELL TOLL DIFFICULTY (I–V)</div>
+            <div class="pill-row">
+              ${TOLL_NAMES.map((t, idx) => {
+                const locked = (idx + 1) > SAVE.maxTollUnlocked;
+                const mul = PATCH.combat.bell_toll_multipliers[t];
+                return `<button class="pick-pill ${SAVE.selectedToll===t?'selected':''} ${locked?'locked':''}" data-toll="${t}" ${locked?'disabled':''}>TOLL ${t} (${mul.loot}x)</button>`;
+              }).join('')}
+            </div>
+            <div class="mutation-preview">Higher Bell Tolls boost Enemy HP/DMG & Diablo Boss Relic drop rates.</div>
+          </div>
+          <div class="loadout-box">
+            <div class="loadout-label">MARTIAL DISCIPLINE</div>
+            <div class="pill-row">
+              ${MARTIAL_DISCIPLINES.map(m => `<button class="pick-pill ${SAVE.selectedMartial===m.id?'selected':''}" data-martial="${m.id}">${m.name}</button>`).join('')}
+            </div>
+            <div class="mutation-preview"><b>${f.specialName}:</b> ${mObj.note}</div>
+          </div>
+          <div class="loadout-box">
+            <div class="loadout-label">KI DISCIPLINE (NO OVERLAP)</div>
+            <div class="pill-row">
+              ${KI_DISCIPLINES.map(k => {
+                const locked = (k.id === 'dread_ki' && !SAVE.dreadKiUnlocked);
+                return `<button class="pick-pill ${SAVE.selectedKi===k.id?'selected':''} ${locked?'locked':''}" data-ki="${k.id}" ${locked?'disabled':''}>${k.name}${locked?' 🔒':''}</button>`;
+              }).join('')}
+            </div>
+            <div class="mutation-preview"><b>${kObj.origin}:</b> ${kObj.note}</div>
+          </div>
+        </div>
+        <div class="fighter-grid">
+          ${FIGHTERS.map(item => {
+            const unlocked = SAVE.unlockedFighters.includes(item.id);
+            const sp = speciesLevel(item.id);
+            const imgSrc = SPRITES[item.id] ? SPRITE_FILES[item.id] : makeSvgPortrait(item.id);
+            return `
+              <div class="fighter-card ${SAVE.selectedFighter===item.id?'selected':''} ${!unlocked?'locked':''}" data-fighter="${item.id}">
+                <div class="portrait-frame"><img src="${imgSrc}" alt="${item.name}" /></div>
+                <div class="fighter-name">${item.name}</div>
+                <div>
+                  <span class="tag">SPECIES LV ${sp.lv}/10</span>
+                  <span class="tag ki">${item.kiMix}</span>
+                  <span class="tag spec">${item.specialName}</span>
+                </div>
+                <div style="font-size:10px; color:var(--muted); margin-top:4px;">${item.passiveDesc}</div>
+                ${unlocked ? '' : `<button class="unlock-btn" data-unlock="${item.id}">UNLOCK ●${item.unlockCoins}${item.unlockShards ? ' ◆'+item.unlockShards : ''}</button>`}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      body.querySelectorAll('[data-toll]').forEach(b => b.onclick = () => { SAVE.selectedToll = b.dataset.toll; persistSave(); renderCamp(); });
+      body.querySelectorAll('[data-martial]').forEach(b => b.onclick = () => { SAVE.selectedMartial = b.dataset.martial; persistSave(); renderCamp(); });
+      body.querySelectorAll('[data-ki]').forEach(b => b.onclick = () => { SAVE.selectedKi = b.dataset.ki; persistSave(); renderCamp(); });
+      body.querySelectorAll('[data-fighter]').forEach(card => {
+        card.onclick = (e) => {
+          if (e.target.dataset.unlock) return;
+          const id = card.dataset.fighter;
+          if (SAVE.unlockedFighters.includes(id)) {
+            SAVE.selectedFighter = id; persistSave(); renderCamp();
+          }
+        };
+      });
+      body.querySelectorAll('[data-unlock]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const item = FIGHTERS.find(x => x.id === btn.dataset.unlock);
+          if (SAVE.coins >= item.unlockCoins && SAVE.shards >= item.unlockShards) {
+            SAVE.coins -= item.unlockCoins;
+            SAVE.shards -= item.unlockShards;
+            SAVE.unlockedFighters.push(item.id);
+            SAVE.selectedFighter = item.id;
+            sfx('coin'); persistSave(); renderCamp();
+            showToast(`Unlocked ${item.name}!`);
+          } else {
+            showToast('Not enough Coins or Bell Shards!');
+          }
+        };
+      });
+    } else if (campTab === 'species') {
+      body.innerHTML = `<div class="list-grid">${FIGHTERS.map(item => {
+        const sp = speciesLevel(item.id);
+        const pct = sp.lv >= 10 ? 100 : Math.min(100, Math.round((sp.rem / sp.req) * 100));
+        const gObj = GADGETS.find(g => g.id === item.speciesGadget);
+        return `
+          <div class="list-row" style="flex-direction:column; align-items:stretch;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div class="list-title">${item.name}</div>
+              <span class="tag">LV ${sp.lv}/10</span>
+            </div>
+            <div class="list-desc">
+              • Lv 2: +8 Max HP • Lv 3: Unlocks <b>${gObj ? gObj.name : ''}</b> in Shop<br/>
+              • Lv 5: +8% DMG • Lv 8: -10% Special CD • Lv 10: Golden Mastery Aura (+10% All)
+            </div>
+            <div class="xp-track"><div class="xp-fill" style="width:${pct}%"></div></div>
+            <div style="font-size:10px; color:var(--muted); margin-top:3px;">${sp.lv>=10 ? 'MASTERED' : `${sp.rem} / ${sp.req} Species XP`}</div>
+          </div>
+        `;
+      }).join('')}</div>`;
+    } else if (campTab === 'armory') {
+      body.innerHTML = `<div class="list-grid">${ARMORY_DEFS.map(a => {
+        const lv = SAVE.armory[a.id] || 0;
+        const cost = Math.floor(a.baseCost * Math.pow(a.mult, lv));
+        const maxed = lv >= a.max;
+        return `
+          <div class="list-row">
+            <div>
+              <div class="list-title">${a.name} <span style="color:var(--teal);">LV ${lv}/${a.max}</span></div>
+              <div class="list-desc">${a.desc}</div>
+            </div>
+            <button class="btn-sec" data-armory="${a.id}" ${maxed || SAVE.coins < cost ? 'disabled' : ''} style="min-width:74px; color:var(--gold);">
+              ${maxed ? 'MAX' : '● ' + cost}
+            </button>
+          </div>
+        `;
+      }).join('')}</div>`;
+      body.querySelectorAll('[data-armory]').forEach(btn => {
+        btn.onclick = () => {
+          const a = ARMORY_DEFS.find(x => x.id === btn.dataset.armory);
+          const lv = SAVE.armory[a.id] || 0;
+          const cost = Math.floor(a.baseCost * Math.pow(a.mult, lv));
+          if (lv < a.max && SAVE.coins >= cost) {
+            SAVE.coins -= cost;
+            SAVE.armory[a.id] = lv + 1;
+            sfx('coin'); persistSave(); renderCamp();
+          }
+        };
+      });
+    } else if (campTab === 'relics') {
+      body.innerHTML = `
+        <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+          Permanent Diablo-style Boss Relics drop from Elites (Waves 5, 10, 15) and <b>THE RAVEN</b> (Wave 20). Higher Bell Tolls multiply drop odds.
+        </div>
+        <div class="list-grid">${PATCH.boss_relics.map(rel => {
+          const owned = hasRelic(rel.id);
+          return `
+            <div class="list-row" style="border-color:${owned ? 'var(--gold)' : 'var(--border)'}; opacity:${owned ? 1 : 0.62};">
+              <div>
+                <div class="list-title">${owned ? '★ ' : '🔒 '}${rel.name}</div>
+                <div class="list-desc">${rel.effect}</div>
+                <div style="font-size:10px; color:var(--teal); margin-top:3px;">Drops Wave ${rel.drop_wave} • Base ${Math.round(rel.base_chance*100)}%</div>
+              </div>
+              <span class="tag" style="color:${owned?'var(--gold)':'var(--muted)'};">${owned?'OWNED':'LOCKED'}</span>
+            </div>
+          `;
+        }).join('')}</div>
+      `;
+    }
+    const startBtn = document.getElementById('btnStartRun');
+    const curF = FIGHTERS.find(x => x.id === SAVE.selectedFighter) || FIGHTERS[0];
+    startBtn.textContent = `START WAVE 1 • ${curF.short} (TOLL ${SAVE.selectedToll})`;
+  }
+
+  // =========================================================================
+  // 7. CORE 20-WAVE ARPG ENGINE
+  // =========================================================================
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const ARENA = { w: 1500, h: 1100 };
+  let RUN = null;
+  let STATE = 'title'; // title, camp, play, shop, draft, pause, result
+  let lastTs = 0;
+
+  // Input State (Touch + Keyboard + Gamepad)
+  const keys = {};
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (STATE === 'play') {
+      if (e.code === 'Space') { e.preventDefault(); triggerSpecial(); }
+      if (e.code === 'KeyE' || e.code === 'ShiftLeft') { e.preventDefault(); triggerOverdrive(); }
+      if (e.code === 'Escape' || e.code === 'KeyP') pauseGame();
+    } else if (STATE === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) {
+      resumeGame();
+    }
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  const joy = { active: false, id: null, ox: 0, oy: 0, cx: 0, cy: 0, vx: 0, vy: 0 };
+  canvas.addEventListener('pointerdown', e => {
+    if (STATE !== 'play') return;
+    ensureAudio();
+    if (!joy.active && e.clientX < W * 0.65) {
+      joy.active = true; joy.id = e.pointerId;
+      joy.ox = joy.cx = e.clientX; joy.oy = joy.cy = e.clientY;
+      joy.vx = 0; joy.vy = 0;
+    }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!joy.active || e.pointerId !== joy.id) return;
+    joy.cx = e.clientX; joy.cy = e.clientY;
+    const dx = joy.cx - joy.ox, dy = joy.cy - joy.oy;
+    const d = Math.hypot(dx, dy);
+    const maxR = 54;
+    if (d > 4) {
+      const m = Math.min(d, maxR) / maxR;
+      joy.vx = (dx / d) * m;
+      joy.vy = (dy / d) * m;
+    } else { joy.vx = 0; joy.vy = 0; }
+  });
+  function endJoy(e) {
+    if (joy.active && e.pointerId === joy.id) {
+      joy.active = false; joy.id = null; joy.vx = 0; joy.vy = 0;
+    }
+  }
+  canvas.addEventListener('pointerup', endJoy);
+  canvas.addEventListener('pointercancel', endJoy);
+
+  let padCooldown = 0;
+  function pollGamepad(dt) {
+    if (!navigator.getGamepads) return { x: 0, y: 0 };
+    const pads = navigator.getGamepads();
+    const gp = pads && (pads[0] || pads[1]);
+    if (!gp) return { x: 0, y: 0 };
+    padCooldown = Math.max(0, padCooldown - dt);
+    const ax = Math.abs(gp.axes[0]) > 0.18 ? gp.axes[0] : 0;
+    const ay = Math.abs(gp.axes[1]) > 0.18 ? gp.axes[1] : 0;
+    if (STATE === 'play' && padCooldown <= 0) {
+      if (gp.buttons[0]?.pressed || gp.buttons[5]?.pressed) { triggerSpecial(); padCooldown = 0.25; }
+      if (gp.buttons[2]?.pressed || gp.buttons[4]?.pressed) { triggerOverdrive(); padCooldown = 0.25; }
+      if (gp.buttons[9]?.pressed) { pauseGame(); padCooldown = 0.35; }
+    }
+    return { x: ax, y: ay };
+  }
+
+  function districtForWave(w) {
+    if (w <= 5) return 'SUNKEN STRIP';
+    if (w <= 10) return 'SERVICE TUNNELS';
+    if (w <= 15) return 'ROOFTOP OVERPASS';
+    return 'CONCRETE PIT';
+  }
+
+  function startRun() {
+    ensureAudio();
+    const f = FIGHTERS.find(x => x.id === SAVE.selectedFighter) || FIGHTERS[0];
+    const sp = speciesLevel(f.id);
+    const rot = getRotators();
+    const tollKey = SAVE.selectedToll || 'I';
+    const tollMul = PATCH.combat.bell_toll_multipliers[tollKey] || { hp: 1, dmg: 1, loot: 1 };
+
+    const maxHp = Math.round(
+      f.hp +
+      (SAVE.armory.hp * 12) +
+      (sp.lv >= 2 ? 8 : 0) +
+      (sp.lv >= 10 ? 12 : 0) +
+      (hasRelic('first_heart_shard') ? 25 : 0)
+    );
+    const dmgPct = 1 + (SAVE.armory.dmg * 0.06) + (sp.lv >= 5 ? 0.08 : 0) + (sp.lv >= 10 ? 0.10 : 0) + (rot.mutator.name === 'SCALDING STEAM' ? 0.10 : 0);
+    const armor = f.armor + SAVE.armory.armor;
+    const crit = f.crit + (SAVE.armory.crit * 0.03) + (sp.lv >= 10 ? 0.05 : 0);
+    const startCoins = (SAVE.armory.coins * 6);
+    const magnet = 1 + (SAVE.armory.magnet * 0.20);
+
+    RUN = {
+      fighter: f,
+      speciesLv: sp.lv,
+      martial: SAVE.selectedMartial,
+      kiType: SAVE.selectedKi,
+      tollKey,
+      tollMul,
+      rotator: rot,
+      wave: 1,
+      waveTime: 35,
+      safeStart: 2.2,
+      coins: startCoins,
+      shards: 0,
+      waveCoinsDropped: 0,
+      waveCoinCap: PATCH.economy.wave1_coin_cap,
+      kills: 0,
+      specialsUsed: 0,
+      relicsFound: [],
+      lv: 1, xp: 0, xpNext: 22,
+      p: {
+        x: ARENA.w / 2, y: ARENA.h / 2,
+        vx: 0, vy: 0, facing: 1,
+        hp: maxHp, maxHp, shield: 0,
+        spd: f.spd, armor, crit,
+        critMult: hasRelic('ravens_talon') ? 1.82 : 1.70,
+        dmgPct, haste: (f.id === 'tabby' ? 0.20 : 0),
+        lifesteal: hasRelic('first_heart_shard') ? 0.02 : 0,
+        regen: f.regen,
+        magnet, greed: 1, hazardRes: hasRelic('copper_ground_rod') ? 0.20 : 0,
+        ki: 0,
+        specCd: 0,
+        specMaxCd: f.specialCd * (sp.lv >= 8 ? 0.90 : 1),
+        iframe: 0, poise: 0, guaranteedCrit: false,
+        anchorX: ARENA.w / 2, anchorY: ARENA.h / 2,
+        stillTime: 0,
+        gasketCd: 1.5
+      },
+      weapons: [{ id: f.starterWeapon, tier: 1, cd: 0 }],
+      gadgets: [],
+      shopOffers: [],
+      shopRerolls: 0,
+      selectedBagIdx: -1,
+      enemies: [],
+      projs: [],
+      eProjs: [],
+      pickups: [],
+      hazards: [],
+      zones: [],
+      decoys: [],
+      fx: [],
+      texts: [],
+      spawnTimer: 0.5,
+      bellPulseTimer: 3.0,
+      boss: null,
+      shake: 0
+    };
+
+    setupWave(1);
+    STATE = 'play';
+    showScreen('game');
+    renderWeaponStrip();
+    updateHud();
+    sfx('bell');
+  }
+
+  function setupWave(w) {
+    RUN.wave = w;
+    RUN.waveTime = (w === PATCH.combat.total_waves) ? 95 : Math.min(55, 32 + w * 1.4);
+    RUN.safeStart = 2.2;
+    RUN.waveCoinsDropped = 0;
+    RUN.waveCoinCap = Math.round(PATCH.economy.wave1_coin_cap * Math.pow(PATCH.economy.wave_coin_growth, w - 1) * (RUN.rotator.mutator.coinMult || 1));
+    RUN.enemies = [];
+    RUN.projs = [];
+    RUN.eProjs = [];
+    RUN.pickups = [];
+    RUN.hazards = [];
+    RUN.zones = [];
+    RUN.decoys = [];
+    RUN.boss = null;
+    RUN.p.x = ARENA.w / 2;
+    RUN.p.y = ARENA.h / 2;
+    RUN.p.anchorX = RUN.p.x;
+    RUN.p.anchorY = RUN.p.y;
+    RUN.p.stillTime = 0;
+
+    // Spawn Wave Elites (5, 10, 15) and Wave 20 THE RAVEN
+    if (w === 5 || w === 10 || w === 15) {
+      spawnElite(w);
+    } else if (w === PATCH.combat.total_waves) {
+      spawnRavenBoss();
+    }
+    document.getElementById('bossBarWrap').classList.toggle('active', !!RUN.boss);
+  }
+
+  function spawnEnemy(kind, x, y) {
+    const w = RUN.wave;
+    const [hpMin, hpMax] = PATCH.combat.wave1_enemy_hp_range;
+    const baseHp = (hpMin + Math.random() * (hpMax - hpMin)) * Math.pow(1.18, w - 1) * RUN.tollMul.hp;
+    const baseSpd = (72 + Math.min(68, w * 3.4)) * (RUN.rotator.mutator.enemySpd || 1);
+    const baseDmg = (8 + w * 1.35) * RUN.tollMul.dmg;
+
+    let e = {
+      kind, x, y, vx: 0, vy: 0, r: 18,
+      hp: baseHp, maxHp: baseHp, spd: baseSpd, dmg: baseDmg,
+      shootCd: 2.2 + Math.random() * 1.5,
+      bleed: 0, burn: 0, stun: 0, fear: 0, slow: 0, debt: false, shred: 0,
+      isElite: false, isBoss: false, hitFlash: 0
+    };
+    if (kind === 'crow') {
+      e.hp *= 0.72; e.maxHp = e.hp; e.spd *= 1.38; e.r = 15;
+    } else if (kind === 'spitter') {
+      e.hp *= 0.90; e.maxHp = e.hp; e.spd *= 0.85; e.r = 17; e.ranged = true;
+    } else if (kind === 'hyena') {
+      e.hp *= 1.65; e.maxHp = e.hp; e.spd *= 0.95; e.r = 24; e.dmg *= 1.25;
+    }
+    RUN.enemies.push(e);
+  }
+
+  function spawnElite(w) {
+    const eliteMult = (RUN.rotator.mutator.eliteHp || 1);
+    const hp = (320 + w * 140) * RUN.tollMul.hp * eliteMult;
+    const ang = Math.random() * Math.PI * 2;
+    const ex = Math.max(120, Math.min(ARENA.w - 120, RUN.p.x + Math.cos(ang) * 340));
+    const ey = Math.max(120, Math.min(ARENA.h - 120, RUN.p.y + Math.sin(ang) * 260));
+    const boss = {
+      kind: 'hyena', name: w === 10 ? 'SKIT & HYENA PACK LEADER' : `HYENA ENFORCER (W${w})`,
+      x: ex, y: ey, vx: 0, vy: 0, r: 34,
+      hp, maxHp: hp, spd: 108, dmg: (18 + w * 1.8) * RUN.tollMul.dmg,
+      ranged: true, shootCd: 2.0,
+      bleed: 0, burn: 0, stun: 0, fear: 0, slow: 0, debt: false, shred: 0,
+      isElite: true, isBoss: false, hitFlash: 0
+    };
+    RUN.enemies.push(boss);
+    RUN.boss = boss;
+    document.getElementById('bossTitle').textContent = boss.name;
+  }
+
+  function spawnRavenBoss() {
+    const hp = 3600 * RUN.tollMul.hp;
+    const boss = {
+      kind: 'raven', name: 'THE RAVEN — CORVID SOVEREIGN',
+      x: ARENA.w / 2, y: ARENA.h / 2 - 260, vx: 0, vy: 0, r: 44,
+      hp, maxHp: hp, spd: 126, dmg: 32 * RUN.tollMul.dmg,
+      ranged: true, shootCd: 1.5,
+      bleed: 0, burn: 0, stun: 0, fear: 0, slow: 0, debt: false, shred: 0,
+      isElite: true, isBoss: true, hitFlash: 0
+    };
+    RUN.enemies.push(boss);
+    RUN.boss = boss;
+    document.getElementById('bossTitle').textContent = boss.name;
+    showToast('WAVE 20: THE RAVEN DESCENDS AROUND THE HOLLOW BELL!');
+  }
+
+  // =========================================================================
+  // 8. ACTIVE SPECIAL (MUTATED BY MARTIAL x KI) & OVERDRIVE
+  // =========================================================================
+  function triggerSpecial() {
+    if (!RUN || STATE !== 'play') return;
+    const p = RUN.p;
+    if (p.specCd > 0) return;
+
+    sfx('special');
+    RUN.specialsUsed++;
+    p.specCd = p.specMaxCd / (1 + p.haste);
+
+    const f = RUN.fighter;
+    const m = RUN.martial;
+    const k = RUN.kiType;
+
+    // Martial Discipline Modifiers
+    if (m === 'kyokushin') p.poise = 1.25;
+    if (m === 'intercepting') { p.iframe = Math.max(p.iframe, 0.45); p.guaranteedCrit = true; }
+
+    // Base Species Active Skill
+    let centerX = p.x, centerY = p.y, radius = 125;
+    let baseDmg = (26 + RUN.wave * 3.5) * p.dmgPct;
+
+    if (f.id === 'raccoon') {
+      // Shadow Dash + Smoke Decoy
+      RUN.decoys.push({ x: p.x, y: p.y, t: 3.0 });
+      const ang = (Math.hypot(p.vx, p.vy) > 5) ? Math.atan2(p.vy, p.vx) : (p.facing > 0 ? 0 : Math.PI);
+      p.x = Math.max(40, Math.min(ARENA.w - 40, p.x + Math.cos(ang) * 165));
+      p.y = Math.max(40, Math.min(ARENA.h - 40, p.y + Math.sin(ang) * 165));
+      p.iframe = Math.max(p.iframe, 0.35);
+      centerX = p.x; centerY = p.y; radius = 125;
+      addRingFx(p.x, p.y, 125, '#3de2c8');
+    } else if (f.id === 'pitbull') {
+      // Haymaker Slam + Grit Shield
+      p.shield = Math.min(p.maxHp * 0.4, p.shield + p.maxHp * 0.16);
+      radius = 155; baseDmg *= 1.3;
+      RUN.shake = 0.25;
+      addRingFx(p.x, p.y, 155, '#ff8c38');
+    } else if (f.id === 'crypto') {
+      // Drop Flak Mine (detonates on enemies or immediately in blast)
+      radius = 165 * 1.25; baseDmg *= 1.25;
+      addRingFx(p.x, p.y, radius, '#ff527a');
+    } else if (f.id === 'tabby') {
+      // Pounce Rend toward nearest enemy
+      const near = findNearestEnemy(p.x, p.y, 340);
+      if (near) { p.x = near.x; p.y = near.y; }
+      p.iframe = Math.max(p.iframe, 0.25);
+      centerX = p.x; centerY = p.y; radius = 135; baseDmg *= 1.2;
+      addRingFx(p.x, p.y, 135, '#ff7b29');
+    } else if (f.id === 'capybara') {
+      // Boiling Palm clears enemy projectiles + heals
+      RUN.eProjs = RUN.eProjs.filter(ep => Math.hypot(ep.x - p.x, ep.y - p.y) > 220);
+      p.hp = Math.min(p.maxHp, p.hp + 10);
+      radius = 175;
+      addRingFx(p.x, p.y, 175, '#ffd633');
+    }
+
+    // Ki Discipline Modifiers
+    if (k === 'sora_tide') {
+      p.specCd *= 0.75;
+      addRingFx(centerX, centerY, radius * 1.2, '#44e2ff');
+    } else if (k === 'solar_steam') {
+      p.hp = Math.min(p.maxHp, p.hp + 6);
+      RUN.zones.push({ x: centerX, y: centerY, r: 105, t: 3.5, dps: 16 * p.dmgPct });
+    } else if (k === 'kuro_bell') {
+      p.hp = Math.max(1, p.hp - p.maxHp * 0.06);
+      baseDmg *= 1.45;
+      addRingFx(centerX, centerY, radius, '#e53955');
+    }
+
+    // Apply hit + Martial/Ki status mutations to enemies in radius
+    let killsFromSpecial = 0;
+    for (const e of RUN.enemies) {
+      const d = Math.hypot(e.x - centerX, e.y - centerY);
+      if (d <= radius + e.r) {
+        if (m === 'muay_thai') { e.shred = 4.0; e.bleed = Math.max(e.bleed, 12 * p.dmgPct); }
+        if (m === 'lucha_catch' && !e.isBoss) {
+          const ang = Math.atan2(centerY - e.y, centerX - e.x);
+          e.x += Math.cos(ang) * Math.min(d * 0.65, 95);
+          e.y += Math.sin(ang) * Math.min(d * 0.65, 95);
+        }
+        if (m === 'kyokushin') e.stun = Math.max(e.stun, e.isBoss ? 0.35 : 1.15);
+        if (k === 'kuro_bell') e.debt = true;
+        if (k === 'dread_ki') { e.fear = e.isBoss ? 0.4 : 1.8; e.slow = 3.0; }
+
+        const died = damageEnemy(e, baseDmg, m === 'intercepting');
+        if (died) killsFromSpecial++;
+      }
+    }
+    if (f.id === 'tabby' && killsFromSpecial > 0) p.specCd *= 0.5;
+  }
+
+  function triggerOverdrive() {
+    if (!RUN || STATE !== 'play') return;
+    const p = RUN.p;
+    if (p.ki < 100) return;
+    p.ki = 0;
+    sfx('bell');
+    RUN.shake = 0.45;
+
+    // 90s Anime Cut-In Flash using sprites/hero_ult.png!
+    const cutin = document.getElementById('ultCutin');
+    const cImg = document.getElementById('cutinImg');
+    const cTxt = document.getElementById('cutinText');
+    cImg.style.display = SPRITES.ult ? 'block' : 'none';
+    const kiTitle = KI_DISCIPLINES.find(x => x.id === RUN.kiType)?.name || 'FERAL';
+    cTxt.textContent = `${kiTitle} FERAL BREAK!`;
+    cutin.classList.add('active');
+    setTimeout(() => cutin.classList.remove('active'), 680);
+
+    // Massive arena pulse + clear nearby enemy bolts
+    RUN.eProjs = [];
+    p.iframe = Math.max(p.iframe, 1.0);
+    addRingFx(p.x, p.y, 320, '#ff4b64');
+    const ultDmg = (85 + RUN.wave * 11) * p.dmgPct;
+    for (const e of [...RUN.enemies]) {
+      if (Math.hypot(e.x - p.x, e.y - p.y) <= 340) {
+        if (RUN.kiType === 'dread_ki') { e.fear = 2.5; e.slow = 4.0; }
+        if (RUN.kiType === 'kuro_bell') e.debt = true;
+        damageEnemy(e, ultDmg, true);
+      }
+    }
+    if (RUN.kiType === 'solar_steam') {
+      p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25);
+      p.shield = Math.min(p.maxHp * 0.5, p.shield + 28);
+    }
+  }
+
+  // =========================================================================
+  // 9. COMBAT, DAMAGE, DROPS & RELIC ROLLS
+  // =========================================================================
+  function findNearestEnemy(x, y, maxR) {
+    let best = null, bestD = maxR;
+    for (const e of RUN.enemies) {
+      const d = Math.hypot(e.x - x, e.y - y);
+      if (d < bestD) { bestD = d; best = e; }
+    }
+    return best;
+  }
+
+  function addRingFx(x, y, maxR, color) {
+    RUN.fx.push({ x, y, r: 10, maxR, color, t: 0.28, maxT: 0.28 });
+  }
+
+  function addText(x, y, text, color) {
+    RUN.texts.push({ x, y, text, color, t: 0.65 });
+  }
+
+  function damageEnemy(e, rawDmg, forceCrit = false) {
+    if (!e || e.hp <= 0) return false;
+    const p = RUN.p;
+    let isCrit = forceCrit || p.guaranteedCrit || (Math.random() < p.crit);
+    if (p.guaranteedCrit) p.guaranteedCrit = false;
+    let dmg = rawDmg * (isCrit ? p.critMult : 1) * (e.shred > 0 ? 1.25 : 1);
+    dmg = Math.max(1, Math.round(dmg));
+    e.hp -= dmg;
+    e.hitFlash = 0.1;
+    addText(e.x + (Math.random()*14-7), e.y - e.r, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? '#ffd633' : '#ffffff');
+    sfx('hit');
+
+    if (p.lifesteal > 0 && Math.random() < 0.35) {
+      p.hp = Math.min(p.maxHp, p.hp + Math.max(1, dmg * p.lifesteal));
+    }
+    // Kuro-Bell Debt Execute threshold
+    if (e.debt && !e.isBoss && e.hp > 0 && (e.hp / e.maxHp) <= 0.22) {
+      e.hp = 0;
+      addText(e.x, e.y - e.r - 14, 'EXECUTED!', '#e53955');
+    }
+
+    if (e.hp <= 0) {
+      onEnemyKilled(e);
+      return true;
+    }
+    return false;
+  }
+
+  function onEnemyKilled(e) {
+    RUN.kills++;
+    const kiGain = (e.isElite ? 16 : 3.4) * (hasRelic('broken_clapper') ? 1.18 : 1);
+    RUN.p.ki = Math.min(100, RUN.p.ki + kiGain);
+
+    // XP Orb
+    RUN.pickups.push({ kind: 'xp', x: e.x, y: e.y, val: e.isElite ? 18 : 4 });
+
+    // Tight Brotato Coin Cap per wave
+    if (RUN.waveCoinsDropped < RUN.waveCoinCap) {
+      const coinVal = e.isElite ? 8 : (Math.random() < 0.58 ? 2 : 1);
+      const give = Math.min(coinVal, RUN.waveCoinCap - RUN.waveCoinsDropped);
+      if (give > 0) {
+        RUN.waveCoinsDropped += give;
+        RUN.pickups.push({ kind: 'coin', x: e.x + 8, y: e.y + 4, val: give });
+      }
+    }
+
+    // Rare Heart drop (low rate so standing still isn't free)
+    if (Math.random() < 0.035) {
+      RUN.pickups.push({ kind: 'heart', x: e.x - 6, y: e.y, val: 12 });
+    }
+
+    // Elite / Boss Shard + Diablo Boss Relic Roll
+    if (e.isElite) {
+      const shardDrop = e.isBoss ? 4 : 1;
+      RUN.shards += shardDrop;
+      addText(e.x, e.y - 30, `+${shardDrop} SHARD ◆`, '#c259ff');
+      rollBossRelic(RUN.wave);
+      if (RUN.boss === e) {
+        RUN.boss = null;
+        document.getElementById('bossBarWrap').classList.remove('active');
+      }
+      if (e.isBoss) {
+        // Wave 20 Victory!
+        finishRun(true);
+      }
+    }
+  }
+
+  function rollBossRelic(wave) {
+    const candidates = PATCH.boss_relics.filter(r => r.drop_wave === wave && !hasRelic(r.id));
+    if (!candidates.length) return;
+    const rel = candidates[Math.floor(Math.random() * candidates.length)];
+    const chance = Math.min(0.85, rel.base_chance * RUN.tollMul.loot);
+    if (Math.random() < chance) {
+      SAVE.relics.push(rel.id);
+      RUN.relicsFound.push(rel.name);
+      persistSave();
+      sfx('bell');
+      showToast(`★ BOSS RELIC DROPPED: ${rel.name}!`);
+    }
+  }
+
+  function hurtPlayer(rawDmg) {
+    const p = RUN.p;
+    if (p.iframe > 0) return;
+    let dmg = Math.max(2, Math.round(rawDmg - p.armor * 0.85));
+    if (p.poise > 0) dmg = Math.round(dmg * 0.5);
+    if (p.shield > 0) {
+      const abs = Math.min(p.shield, dmg);
+      p.shield -= abs; dmg -= abs;
+    }
+    p.hp -= dmg;
+    p.iframe = 0.42;
+    RUN.shake = 0.22;
+    sfx('hurt');
+    addText(p.x, p.y - 28, `-${dmg}`, '#ff4b64');
+    if (p.hp <= 0) {
+      p.hp = 0;
+      finishRun(false);
+    }
+  }
+
+  // =========================================================================
+  // 10. SHOP, MERGE, EVOLUTIONS & LEVEL-UP DRAFTS
+  // =========================================================================
+  function openShop() {
+    STATE = 'shop';
+    // Bank uncollected coins at 50% (+10% with Broker's Tally Chain)
+    const bankRatio = Math.min(0.9, PATCH.economy.uncollected_bank_ratio + (hasRelic('tally_chain') ? 0.10 : 0));
+    let banked = 0;
+    for (const pk of RUN.pickups) {
+      if (pk.kind === 'coin') banked += Math.floor(pk.val * bankRatio * RUN.p.greed);
+    }
+    RUN.coins += banked;
+
+    // Between-wave heal 15% (+5% with Hide Wards Wick)
+    const healPct = PATCH.economy.between_wave_heal_pct + (hasRelic('lantern_wick') ? 0.05 : 0);
+    const healed = Math.round(RUN.p.maxHp * healPct);
+    RUN.p.hp = Math.min(RUN.p.maxHp, RUN.p.hp + healed);
+
+    RUN.shopRerolls = 0;
+    RUN.selectedBagIdx = -1;
+    rollShopOffers(false);
+
+    document.getElementById('shopTitle').textContent = `SHOP — WAVE ${RUN.wave} CLEAR`;
+    document.getElementById('shopSub').textContent = `Banked +${banked}● (${Math.round(bankRatio*100)}%) • Healed +${healed} HP (${Math.round(healPct*100)}%)`;
+    document.getElementById('btnNextWave').textContent = `START WAVE ${RUN.wave + 1}`;
+    renderShop();
+    showScreen('shopScreen');
+  }
+
+  function rollShopOffers(keepLocked) {
+    const prev = keepLocked ? RUN.shopOffers : [];
+    const unlockedSpeciesGadgets = GADGETS.filter(g => !g.species || (g.species === RUN.fighter.id && RUN.speciesLv >= 3));
+    const [wMin, wMax] = PATCH.economy.t1_weapon_price_range;
+    const [gMin, gMax] = PATCH.economy.gadget_price_range;
+    const waveScale = 1 + (RUN.wave - 1) * 0.06;
+
+    const next = [];
+    for (let i = 0; i < 4; i++) {
+      if (keepLocked && prev[i] && prev[i].locked && !prev[i].sold) {
+        next.push(prev[i]);
+        continue;
+      }
+      const isWeapon = (i < 2) || Math.random() < 0.52;
+      if (isWeapon) {
+        const wDef = WEAPONS[Math.floor(Math.random() * WEAPONS.length)];
+        const tier = (RUN.wave >= 11 && Math.random() < 0.16) ? 3 : ((RUN.wave >= 5 && Math.random() < 0.28) ? 2 : 1);
+        const baseP = Math.max(wMin, Math.min(wMax, wDef.price));
+        const price = Math.round(baseP * Math.pow(1.75, tier - 1) * waveScale);
+        next.push({ type: 'weapon', id: wDef.id, tier, name: wDef.name, icon: wDef.icon, sub: `T${tier} • ${Math.round(wDef.baseDmg * Math.pow(1.42, tier-1))} DMG`, price, locked: false, sold: false });
+      } else {
+        const gDef = unlockedSpeciesGadgets[Math.floor(Math.random() * unlockedSpeciesGadgets.length)];
+        const baseP = Math.max(gMin, Math.min(gMax, gDef.price));
+        const price = Math.round(baseP * waveScale);
+        next.push({ type: 'gadget', id: gDef.id, name: gDef.name, icon: gDef.icon, sub: gDef.desc, price, locked: false, sold: false });
+      }
+    }
+    RUN.shopOffers = next;
+  }
+
+  function checkAwakenedEvolutions() {
+    for (const w of RUN.weapons) {
+      if (w.tier === 4) {
+        const def = WEAPONS.find(x => x.id === w.id);
+        if (def && def.evoWith && RUN.gadgets.includes(def.evoWith)) {
+          w.tier = 5;
+          showToast(`★ AWAKENED RELIC EVOLUTION: ${def.evoName}!`);
+          sfx('bell');
+        }
+      }
+    }
+  }
+
+  function renderShop() {
+    document.getElementById('shopCoins').textContent = Math.floor(RUN.coins);
+    const rrArr = PATCH.economy.reroll_costs;
+    const rrCost = rrArr[Math.min(RUN.shopRerolls, rrArr.length - 1)];
+    const rrBtn = document.getElementById('btnReroll');
+    rrBtn.textContent = `REROLL ●${rrCost}`;
+    rrBtn.disabled = RUN.coins < rrCost;
+
+    const grid = document.getElementById('shopGrid');
+    grid.innerHTML = RUN.shopOffers.map((o, idx) => `
+      <div class="shop-item ${o.locked?'locked':''} ${o.sold?'sold':''}">
+        <div class="shop-top">
+          <span class="tag">${o.type === 'weapon' ? 'T'+o.tier+' WEAPON' : 'GADGET'}</span>
+          <button class="btn-sec" style="padding:2px 7px; font-size:10px;" data-lock="${idx}">${o.locked ? 'LOCKED' : 'LOCK'}</button>
+        </div>
+        <div style="text-align:center; padding:4px 0;">
+          <div style="font-size:24px;">${o.icon}</div>
+          <div class="shop-name">${o.name}</div>
+          <div class="shop-sub">${o.sub}</div>
+        </div>
+        <button class="shop-buy" data-buy="${idx}" ${RUN.coins < o.price || o.sold ? 'disabled' : ''}>${o.sold ? 'SOLD' : '● ' + o.price}</button>
+      </div>
+    `).join('');
+
+    grid.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => {
+      const o = RUN.shopOffers[+b.dataset.lock];
+      o.locked = !o.locked; renderShop();
+    });
+    grid.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+      const o = RUN.shopOffers[+b.dataset.buy];
+      if (o.sold || RUN.coins < o.price) return;
+      if (o.type === 'weapon') {
+        // Auto-merge if bag full and matching weapon+tier exists
+        const mergeIdx = RUN.weapons.findIndex(w => w.id === o.id && w.tier === o.tier && w.tier < 4);
+        if (RUN.weapons.length >= 6 && mergeIdx < 0) {
+          showToast('All 6 weapon slots full! Merge or sell a weapon first.');
+          return;
+        }
+        RUN.coins -= o.price;
+        o.sold = true;
+        if (RUN.weapons.length >= 6 && mergeIdx >= 0) {
+          RUN.weapons[mergeIdx].tier++;
+          showToast(`Merged into Tier ${RUN.weapons[mergeIdx].tier}!`);
+        } else {
+          RUN.weapons.push({ id: o.id, tier: o.tier, cd: 0 });
+        }
+        checkAwakenedEvolutions();
+      } else {
+        RUN.coins -= o.price;
+        o.sold = true;
+        RUN.gadgets.push(o.id);
+        applyGadgetMod(GADGETS.find(g => g.id === o.id));
+        checkAwakenedEvolutions();
+      }
+      sfx('coin');
+      renderShop();
+      renderWeaponStrip();
+    });
+
+    // Render 6 Weapon Slots (Merge / Sell)
+    document.getElementById('bagHeader').textContent = `WEAPONS (${RUN.weapons.length}/6) — Tap to Merge matching or Sell`;
+    const bag = document.getElementById('bagRow');
+    bag.innerHTML = Array.from({ length: 6 }, (_, i) => {
+      const w = RUN.weapons[i];
+      if (!w) return `<div class="bag-slot" style="opacity:0.4;">EMPTY</div>`;
+      const def = WEAPONS.find(x => x.id === w.id);
+      const canMerge = w.tier < 4 && RUN.weapons.some((o, j) => j !== i && o.id === w.id && o.tier === w.tier);
+      const sel = RUN.selectedBagIdx === i;
+      return `
+        <div class="bag-slot tier-${w.tier}" data-bag="${i}" style="${sel ? 'border-color:var(--crimson); background:#331524;' : ''}">
+          <div style="font-size:18px;">${def.icon}</div>
+          <div style="font-weight:900; color:${w.tier===5?'var(--gold)':'#fff'};">T${w.tier} ${canMerge ? '⬆' : ''}</div>
+          <div style="font-size:9px; color:var(--muted);">${sel ? 'TAP: SELL' : (w.tier===5 ? 'AWAKENED' : def.name.split(' ')[0])}</div>
+        </div>
+      `;
+    }).join('');
+
+    bag.querySelectorAll('[data-bag]').forEach(el => {
+      el.onclick = () => {
+        const i = +el.dataset.bag;
+        const w = RUN.weapons[i];
+        const matchIdx = (w.tier < 4) ? RUN.weapons.findIndex((o, j) => j !== i && o.id === w.id && o.tier === w.tier) : -1;
+        if (matchIdx >= 0) {
+          w.tier++;
+          RUN.weapons.splice(matchIdx, 1);
+          RUN.selectedBagIdx = -1;
+          checkAwakenedEvolutions();
+          sfx('coin'); showToast(`Merged to Tier ${w.tier}!`);
+          renderShop(); renderWeaponStrip();
+          return;
+        }
+        if (RUN.selectedBagIdx === i) {
+          if (RUN.weapons.length <= 1) { showToast('Must keep at least 1 weapon!'); return; }
+          const def = WEAPONS.find(x => x.id === w.id);
+          const refund = Math.round(def.price * w.tier * 0.45);
+          RUN.weapons.splice(i, 1);
+          RUN.coins += refund;
+          RUN.selectedBagIdx = -1;
+          sfx('coin'); showToast(`Sold for +${refund}●`);
+          renderShop(); renderWeaponStrip();
+        } else {
+          RUN.selectedBagIdx = i;
+          renderShop();
+        }
+      };
+    });
+
+    const gCounts = {};
+    RUN.gadgets.forEach(id => { gCounts[id] = (gCounts[id] || 0) + 1; });
+    document.getElementById('gadgetTags').textContent = Object.keys(gCounts).length
+      ? 'GADGETS: ' + Object.entries(gCounts).map(([id, c]) => `${GADGETS.find(g=>g.id===id)?.name} ×${c}`).join(' • ')
+      : 'GADGETS: None yet (Pair Tier IV weapons with EVO gadgets to Awaken!)';
+  }
+
+  function applyGadgetMod(g) {
+    if (!g || !g.mod) return;
+    const p = RUN.p, m = g.mod;
+    if (m.maxHp) { p.maxHp += m.maxHp; p.hp += m.maxHp; }
+    if (m.armor) p.armor += m.armor;
+    if (m.dmgPct) p.dmgPct += m.dmgPct;
+    if (m.haste) p.haste += m.haste;
+    if (m.crit) p.crit += m.crit;
+    if (m.spdPct) p.spd *= (1 + m.spdPct);
+    if (m.regen) p.regen += m.regen;
+    if (m.lifesteal) p.lifesteal += m.lifesteal;
+    if (m.magnet) p.magnet += m.magnet;
+    if (m.greed) p.greed += m.greed;
+    if (m.hazardRes) p.hazardRes = Math.min(0.65, p.hazardRes + m.hazardRes);
+  }
+
+  function openDraft() {
+    STATE = 'draft';
+    const pool = [
+      { title: '+14 MAX HP', desc: 'Raise Max HP & heal 14', fn: () => { RUN.p.maxHp += 14; RUN.p.hp += 14; } },
+      { title: '+10% WEAPON DMG', desc: 'Harder hits across all 6 slots', fn: () => { RUN.p.dmgPct += 0.10; } },
+      { title: '+10% ATK SPEED', desc: 'Faster weapon & Special cooldowns', fn: () => { RUN.p.haste += 0.10; } },
+      { title: '+2 ARMOR', desc: 'Flat damage reduction vs swarms', fn: () => { RUN.p.armor += 2; } },
+      { title: '+7% CRIT CHANCE', desc: 'More lethal counter spikes', fn: () => { RUN.p.crit += 0.07; } },
+      { title: '+9% MOVE SPEED', desc: 'Outrun Marrow-Silt blisters', fn: () => { RUN.p.spd *= 1.09; } }
+    ];
+    const picks = pool.sort(() => Math.random() - 0.5).slice(0, 3);
+    const grid = document.getElementById('draftGrid');
+    grid.innerHTML = picks.map((pk, idx) => `
+      <div class="draft-card" data-draft="${idx}">
+        <div style="font-size:15px; font-weight:900; color:var(--gold); margin-bottom:6px;">${pk.title}</div>
+        <div style="font-size:12px; color:var(--muted);">${pk.desc}</div>
+      </div>
+    `).join('');
+    grid.querySelectorAll('[data-draft]').forEach(el => {
+      el.onclick = () => {
+        picks[+el.dataset.draft].fn();
+        sfx('coin');
+        STATE = 'play';
+        showScreen('game');
+      };
+    });
+    showScreen('draftScreen');
+  }
+
+  function finishRun(victory, retreat = false) {
+    STATE = 'result';
+    const rot = RUN.rotator;
+    const coinRatio = retreat ? 0.5 : (victory ? 1.0 : 0.65);
+    const earnedCoins = Math.max(8, Math.round((RUN.coins * coinRatio) + RUN.wave * 5 * RUN.tollMul.loot));
+    const earnedShards = RUN.shards + (victory ? 3 : 0);
+    const earnedSpXp = Math.round((RUN.wave * 18 + RUN.kills * 0.7) * (rot.mutator.xpMult || 1));
+
+    SAVE.coins += earnedCoins;
+    SAVE.shards += earnedShards;
+    SAVE.speciesXp[RUN.fighter.id] = (SAVE.speciesXp[RUN.fighter.id] || 0) + earnedSpXp;
+    SAVE.totalRuns++;
+    SAVE.bestWave = Math.max(SAVE.bestWave, RUN.wave);
+
+    let extraNotes = [];
+    if (victory) {
+      const idx = TOLL_NAMES.indexOf(RUN.tollKey) + 1;
+      if (idx >= SAVE.maxTollUnlocked && SAVE.maxTollUnlocked < 5) {
+        SAVE.maxTollUnlocked++;
+        extraNotes.push(`★ Unlocked BELL TOLL ${TOLL_NAMES[SAVE.maxTollUnlocked-1]}!`);
+      }
+      if (idx >= 2 && !SAVE.dreadKiUnlocked) {
+        SAVE.dreadKiUnlocked = true;
+        extraNotes.push('★ Unlocked DREAD-KI Discipline!');
+      }
+    }
+    if (SAVE.dailyClaimedKey !== rot.dayKey && rot.bounty.check(RUN)) {
+      SAVE.dailyClaimedKey = rot.dayKey;
+      SAVE.coins += rot.bounty.rewardCoins;
+      SAVE.shards += rot.bounty.rewardShards;
+      extraNotes.push(`★ Daily Bounty "${rot.bounty.title}" Claimed (+${rot.bounty.rewardCoins}●, +${rot.bounty.rewardShards}◆)`);
+    }
+    persistSave();
+
+    document.getElementById('resTitle').textContent = victory ? 'THE RAVEN FALLS!' : (retreat ? 'RETREATED TO REFUGE' : 'THE BELL TOLLS');
+    document.getElementById('resTitle').style.color = victory ? 'var(--gold)' : 'var(--crimson)';
+    document.getElementById('resOmen').textContent = victory
+      ? 'Lantern Hollow holds the line. The Hide Wards wake in warmth.'
+      : OMENS[Math.floor(Math.random() * OMENS.length)];
+    document.getElementById('resStats').innerHTML = `
+      <div><b>Fighter:</b> ${RUN.fighter.name} (Bell Toll ${RUN.tollKey})</div>
+      <div><b>Wave Reached:</b> ${RUN.wave} / ${PATCH.combat.total_waves} • <b>Kills:</b> ${RUN.kills}</div>
+      <div><b>Meta Payout:</b> <span class="cur-coin">+${earnedCoins}●</span> &nbsp; <span class="cur-shard">+${earnedShards}◆</span></div>
+      <div><b>Species Mastery XP:</b> <span style="color:var(--teal);">+${earnedSpXp} XP</span></div>
+      ${RUN.relicsFound.length ? `<div style="color:var(--gold);"><b>Boss Relics Found:</b> ${RUN.relicsFound.join(', ')}</div>` : ''}
+      ${extraNotes.map(n => `<div style="color:var(--gold); font-weight:800;">${n}</div>`).join('')}
+    `;
+    showScreen('resultScreen');
+  }
+
+  function pauseGame() {
+    if (STATE !== 'play') return;
+    STATE = 'pause';
+    showScreen('pauseScreen');
+  }
+  function resumeGame() {
+    if (STATE !== 'pause') return;
+    STATE = 'play';
+    showScreen('game');
+  }
+
+  // =========================================================================
+  // 11. UPDATE & RENDER LOOP (60 FPS)
+  // =========================================================================
+  function update(dt) {
+    if (STATE !== 'play' || !RUN) return;
+    const p = RUN.p;
+
+    // Input Movement
+    let ix = 0, iy = 0;
+    if (keys.KeyW || keys.ArrowUp) iy -= 1;
+    if (keys.KeyS || keys.ArrowDown) iy += 1;
+    if (keys.KeyA || keys.ArrowLeft) ix -= 1;
+    if (keys.KeyD || keys.ArrowRight) ix += 1;
+    if (joy.active) { ix += joy.vx; iy += joy.vy; }
+    const gp = pollGamepad(dt);
+    ix += gp.x; iy += gp.y;
+    const mag = Math.hypot(ix, iy);
+    if (mag > 1) { ix /= mag; iy /= mag; }
+    p.vx = ix * p.spd;
+    p.vy = iy * p.spd;
+    if (Math.abs(ix) > 0.1) p.facing = ix > 0 ? 1 : -1;
+
+    p.x = Math.max(28, Math.min(ARENA.w - 28, p.x + p.vx * dt));
+    p.y = Math.max(28, Math.min(ARENA.h - 28, p.y + p.vy * dt));
+
+    // Cooldowns & Regen
+    p.specCd = Math.max(0, p.specCd - dt);
+    p.iframe = Math.max(0, p.iframe - dt);
+    p.poise = Math.max(0, p.poise - dt);
+    if (p.regen > 0 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
+    RUN.shake = Math.max(0, RUN.shake - dt);
+
+    // Anti-Standing-Still Marrow-Silt Blister (from live_patch.json)
+    if (RUN.safeStart <= 0) {
+      if (Math.hypot(p.x - p.anchorX, p.y - p.anchorY) < 28) {
+        p.stillTime += dt;
+        const limit = PATCH.combat.anti_afk_stationary_sec * (RUN.rotator.mutator.blisterMult || 1);
+        if (p.stillTime >= limit) {
+          p.stillTime = 0;
+          RUN.hazards.push({ x: p.x, y: p.y, r: 58, t: 0.72, maxT: 0.72, triggered: false });
+          addText(p.x, p.y - 36, 'MARROW-SILT!', '#ff4b64');
+        }
+      } else {
+        p.anchorX = p.x; p.anchorY = p.y; p.stillTime = 0;
+      }
+    }
+
+    // Crypto's Gasket Pack-Rat Helper
+    if (RUN.fighter.id === 'crypto') {
+      p.gasketCd -= dt;
+      if (p.gasketCd <= 0) {
+        const near = findNearestEnemy(p.x, p.y, 260);
+        if (near) {
+          p.gasketCd = 1.45 / (1 + p.haste);
+          damageEnemy(near, 14 * p.dmgPct);
+          addRingFx(near.x, near.y, 44, '#3de2c8');
+        }
+      }
+    }
+
+    // Wave Timer & Enemy Spawner
+    if (RUN.safeStart > 0) {
+      RUN.safeStart -= dt;
+    } else {
+      if (RUN.wave < PATCH.combat.total_waves) {
+        RUN.waveTime -= dt;
+        if (RUN.waveTime <= 0) {
+          openShop();
+          return;
+        }
+      } else {
+        // Wave 20 Pulsating Heart-Fused Hollow Bell LUB-DUB in center!
+        RUN.bellPulseTimer -= dt;
+        if (RUN.bellPulseTimer <= 0) {
+          RUN.bellPulseTimer = 3.2;
+          sfx('bell');
+          addRingFx(ARENA.w / 2, ARENA.h / 2, 230, '#e53955');
+          if (Math.hypot(p.x - ARENA.w / 2, p.y - ARENA.h / 2) < 170) {
+            hurtPlayer(p.maxHp * 0.16);
+          }
+        }
+      }
+
+      RUN.spawnTimer -= dt;
+      const maxPop = Math.min(72, 16 + RUN.wave * 3);
+      if (RUN.spawnTimer <= 0 && RUN.enemies.length < maxPop) {
+        RUN.spawnTimer = Math.max(0.28, 1.15 - RUN.wave * 0.04);
+        const count = RUN.wave >= 11 ? 3 : (RUN.wave >= 5 ? 2 : 1);
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const dist = 360 + Math.random() * 140;
+          const sx = Math.max(30, Math.min(ARENA.w - 30, p.x + Math.cos(ang) * dist));
+          const sy = Math.max(30, Math.min(ARENA.h - 30, p.y + Math.sin(ang) * dist));
+          const r = Math.random();
+          let kind = 'crawler';
+          if (RUN.wave >= 3 && r < 0.28) kind = 'crow';
+          else if (RUN.wave >= 4 && r < 0.50) kind = 'spitter';
+          else if (RUN.wave >= 6 && r < 0.68) kind = 'hyena';
+          spawnEnemy(kind, sx, sy);
+        }
+      }
+    }
+
+    // Auto-Firing Orbiting Weapons (6 slots)
+    const [dMin, dMax] = PATCH.combat.starter_dmg_range;
+    for (const w of RUN.weapons) {
+      w.cd -= dt;
+      if (w.cd <= 0) {
+        const def = WEAPONS.find(x => x.id === w.id);
+        const target = findNearestEnemy(p.x, p.y, def.range + 40);
+        if (!target) continue;
+        w.cd = (def.cd / (1 + p.haste)) * (w.tier === 5 ? 0.72 : 1);
+        const clampedBase = Math.max(dMin, Math.min(dMax, def.baseDmg));
+        const dmg = clampedBase * Math.pow(1.42, w.tier - 1) * (w.tier === 5 ? 1.35 : 1) * p.dmgPct;
+
+        if (def.melee) {
+          const aoe = def.aoe * (w.tier === 5 ? 1.35 : 1);
+          addRingFx(target.x, target.y, aoe, w.tier === 5 ? '#ffe047' : '#ff963a');
+          for (const e of [...RUN.enemies]) {
+            if (Math.hypot(e.x - target.x, e.y - target.y) <= aoe + e.r) {
+              if (def.burn) e.burn = Math.max(e.burn, 8 * p.dmgPct);
+              if (def.stun) e.stun = Math.max(e.stun, e.isBoss ? 0.1 : def.stun);
+              damageEnemy(e, dmg);
+            }
+          }
+        } else {
+          const baseAng = Math.atan2(target.y - p.y, target.x - p.x);
+          const count = (def.proj || 1) + (w.tier === 5 ? 2 : 0);
+          const spread = def.spread || 0.18;
+          for (let j = 0; j < count; j++) {
+            const ang = baseAng + (j - (count - 1) / 2) * spread;
+            RUN.projs.push({
+              x: p.x, y: p.y,
+              vx: Math.cos(ang) * def.spd, vy: Math.sin(ang) * def.spd,
+              dmg, pierce: (def.pierce || 1) + (w.tier === 5 ? 2 : 0),
+              slow: def.slow || 0,
+              life: 1.2, color: w.tier === 5 ? '#ffe047' : '#3de2c8',
+              hitIds: new Set()
+            });
+          }
+        }
+      }
+    }
+
+    // Update Player Projectiles
+    for (let i = RUN.projs.length - 1; i >= 0; i--) {
+      const pr = RUN.projs[i];
+      pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
+      if (pr.life <= 0) { RUN.projs.splice(i, 1); continue; }
+      for (const e of [...RUN.enemies]) {
+        if (e.hp <= 0 || pr.hitIds.has(e)) continue;
+        if (Math.hypot(e.x - pr.x, e.y - pr.y) <= e.r + 7) {
+          pr.hitIds.add(e);
+          if (pr.slow) e.slow = Math.max(e.slow, 2.0);
+          damageEnemy(e, pr.dmg);
+          pr.pierce--;
+          if (pr.pierce <= 0) { RUN.projs.splice(i, 1); break; }
+        }
+      }
+    }
+
+    // Update Solar-Steam Burn Zones
+    for (let i = RUN.zones.length - 1; i >= 0; i--) {
+      const z = RUN.zones[i];
+      z.t -= dt;
+      if (z.t <= 0) { RUN.zones.splice(i, 1); continue; }
+      for (const e of [...RUN.enemies]) {
+        if (Math.hypot(e.x - z.x, e.y - z.y) <= z.r + e.r) {
+          e.hp -= z.dps * dt;
+          if (e.hp <= 0) onEnemyKilled(e);
+        }
+      }
+    }
+
+    // Update Decoys
+    for (let i = RUN.decoys.length - 1; i >= 0; i--) {
+      RUN.decoys[i].t -= dt;
+      if (RUN.decoys[i].t <= 0) RUN.decoys.splice(i, 1);
+    }
+
+    // Update Marrow-Silt Anti-Camp Hazards
+    for (let i = RUN.hazards.length - 1; i >= 0; i--) {
+      const h = RUN.hazards[i];
+      h.t -= dt;
+      if (h.t <= 0) {
+        addRingFx(h.x, h.y, h.r, '#e53955');
+        if (Math.hypot(p.x - h.x, p.y - h.y) <= h.r + 14) {
+          const blisterDmg = p.maxHp * PATCH.combat.anti_afk_blister_hp_pct * (1 - p.hazardRes);
+          hurtPlayer(blisterDmg);
+        }
+        RUN.hazards.splice(i, 1);
+      }
+    }
+
+    // Update Enemies
+    const activeDecoy = RUN.decoys[0] || null;
+    for (let i = RUN.enemies.length - 1; i >= 0; i--) {
+      const e = RUN.enemies[i];
+      if (e.hp <= 0) { RUN.enemies.splice(i, 1); continue; }
+      e.hitFlash = Math.max(0, e.hitFlash - dt);
+      if (e.shred > 0) e.shred -= dt;
+      if (e.slow > 0) e.slow -= dt;
+      if (e.bleed > 0) { e.hp -= e.bleed * dt; e.bleed = Math.max(0, e.bleed - 2 * dt); }
+      if (e.burn > 0) { e.hp -= e.burn * dt; e.burn = Math.max(0, e.burn - 2 * dt); }
+      if (e.hp <= 0) { onEnemyKilled(e); RUN.enemies.splice(i, 1); continue; }
+
+      if (e.stun > 0) { e.stun -= dt; continue; }
+      const tgt = activeDecoy || p;
+      const dx = tgt.x - e.x, dy = tgt.y - e.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const dir = (e.fear > 0) ? -1 : 1;
+      if (e.fear > 0) e.fear -= dt;
+      const spdMult = (e.slow > 0) ? 0.58 : 1;
+
+      if (!e.ranged || dist > 180 || e.fear > 0) {
+        e.x += (dx / dist) * e.spd * spdMult * dir * dt;
+        e.y += (dy / dist) * e.spd * spdMult * dir * dt;
+      }
+
+      if (e.ranged && e.fear <= 0) {
+        e.shootCd -= dt * spdMult;
+        if (e.shootCd <= 0) {
+          e.shootCd = e.isBoss ? 1.35 : 2.35;
+          const bolts = e.isBoss ? 5 : 1;
+          const bAng = Math.atan2(p.y - e.y, p.x - e.x);
+          for (let b = 0; b < bolts; b++) {
+            const ang = bAng + (b - (bolts - 1) / 2) * 0.24;
+            RUN.eProjs.push({ x: e.x, y: e.y, vx: Math.cos(ang) * 235, vy: Math.sin(ang) * 235, life: 2.8 });
+          }
+        }
+      }
+
+      // Contact Damage
+      if (Math.hypot(p.x - e.x, p.y - e.y) <= e.r + 16) {
+        hurtPlayer(e.dmg);
+      }
+    }
+
+    // Update Enemy Projectiles (20% Max HP hit from live_patch.json)
+    for (let i = RUN.eProjs.length - 1; i >= 0; i--) {
+      const ep = RUN.eProjs[i];
+      ep.x += ep.vx * dt; ep.y += ep.vy * dt; ep.life -= dt;
+      if (ep.life <= 0) { RUN.eProjs.splice(i, 1); continue; }
+      if (Math.hypot(ep.x - p.x, ep.y - p.y) <= 18) {
+        hurtPlayer(p.maxHp * PATCH.combat.enemy_projectile_hp_pct);
+        RUN.eProjs.splice(i, 1);
+      }
+    }
+
+    // Update Pickups
+    const pullR = 85 * p.magnet;
+    for (let i = RUN.pickups.length - 1; i >= 0; i--) {
+      const pk = RUN.pickups[i];
+      const d = Math.hypot(p.x - pk.x, p.y - pk.y);
+      if (d < pullR) {
+        pk.x += ((p.x - pk.x) / (d || 1)) * 340 * dt;
+        pk.y += ((p.y - pk.y) / (d || 1)) * 340 * dt;
+      }
+      if (d < 22) {
+        if (pk.kind === 'coin') {
+          RUN.coins += pk.val * p.greed;
+          sfx('coin');
+        } else if (pk.kind === 'xp') {
+          RUN.xp += pk.val;
+          if (RUN.xp >= RUN.xpNext) {
+            RUN.xp -= RUN.xpNext;
+            RUN.lv++;
+            RUN.xpNext = Math.round(RUN.xpNext * 1.38 + 10);
+            RUN.pickups.splice(i, 1);
+            openDraft();
+            return;
+          }
+        } else if (pk.kind === 'heart') {
+          p.hp = Math.min(p.maxHp, p.hp + pk.val);
+          addText(p.x, p.y - 24, `+${pk.val} HP`, '#3de2c8');
+        }
+        RUN.pickups.splice(i, 1);
+      }
+    }
+
+    // FX & Floating Text
+    for (let i = RUN.fx.length - 1; i >= 0; i--) {
+      RUN.fx[i].t -= dt;
+      if (RUN.fx[i].t <= 0) RUN.fx.splice(i, 1);
+    }
+    for (let i = RUN.texts.length - 1; i >= 0; i--) {
+      RUN.texts[i].y -= 34 * dt;
+      RUN.texts[i].t -= dt;
+      if (RUN.texts[i].t <= 0) RUN.texts.splice(i, 1);
+    }
+
+    updateHud();
+  }
+
+  function updateHud() {
+    if (!RUN) return;
+    const p = RUN.p;
+    document.getElementById('hudName').textContent = RUN.fighter.short;
+    document.getElementById('hudLv').textContent = `LV ${RUN.lv}`;
+    document.getElementById('hpFill').style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
+    document.getElementById('hpTxt').textContent = `${Math.ceil(p.hp)}/${p.maxHp}` + (p.shield > 0 ? ` (+${Math.ceil(p.shield)})` : '');
+    document.getElementById('xpFill').style.width = `${Math.min(100, (RUN.xp / RUN.xpNext) * 100)}%`;
+    document.getElementById('kiFill').style.width = `${Math.min(100, p.ki)}%`;
+
+    document.getElementById('hudWave').textContent = `WAVE ${RUN.wave}/${PATCH.combat.total_waves} • TOLL ${RUN.tollKey}`;
+    document.getElementById('hudTime').textContent = RUN.wave === PATCH.combat.total_waves ? 'BOSS' : Math.ceil(RUN.waveTime);
+    document.getElementById('hudDist').textContent = districtForWave(RUN.wave);
+    document.getElementById('runCoins').textContent = Math.floor(RUN.coins);
+    document.getElementById('runShards').textContent = RUN.shards;
+
+    if (RUN.boss) {
+      document.getElementById('bossFill').style.width = `${Math.max(0, (RUN.boss.hp / RUN.boss.maxHp) * 100)}%`;
+      document.getElementById('bossHpTxt').textContent = `${Math.ceil(RUN.boss.hp)} / ${Math.ceil(RUN.boss.maxHp)}`;
+    }
+
+    const odBtn = document.getElementById('btnOverdrive');
+    document.getElementById('odLabel').textContent = RUN.kiType.split('_')[0].toUpperCase();
+    document.getElementById('odPct').textContent = p.ki >= 100 ? 'READY!' : `${Math.floor(p.ki)}%`;
+    odBtn.classList.toggle('ready', p.ki >= 100);
+
+    const spBtn = document.getElementById('btnSpecial');
+    document.getElementById('spLabel').textContent = RUN.fighter.specialShort;
+    document.getElementById('spSub').textContent = p.specCd > 0 ? `${p.specCd.toFixed(1)}s` : 'READY';
+    spBtn.classList.toggle('cooling', p.specCd > 0);
+  }
+
+  function renderWeaponStrip() {
+    if (!RUN) return;
+    const strip = document.getElementById('weaponStrip');
+    strip.innerHTML = Array.from({ length: 6 }, (_, i) => {
+      const w = RUN.weapons[i];
+      if (!w) return `<div class="w-slot"></div>`;
+      const def = WEAPONS.find(x => x.id === w.id);
+      return `<div class="w-slot tier-${w.tier}">${def.icon}<span class="w-tier">${w.tier===5?'★':'T'+w.tier}</span></div>`;
+    }).join('');
+  }
+
+  function draw() {
+    ctx.fillStyle = '#120d15';
+    ctx.fillRect(0, 0, W, H);
+    if (!RUN) return;
+
+    const p = RUN.p;
+    const sx = RUN.shake > 0 ? (Math.random() * 10 - 5) : 0;
+    const sy = RUN.shake > 0 ? (Math.random() * 10 - 5) : 0;
+    const camX = Math.max(0, Math.min(ARENA.w - W, p.x - W / 2)) + sx;
+    const camY = Math.max(0, Math.min(ARENA.h - H, p.y - H / 2)) + sy;
+
+    ctx.save();
+    ctx.translate(-camX, -camY);
+
+    // Arena Grid (Bruised 90s OVA Dusk Tile)
+    const tile = 72;
+    ctx.strokeStyle = '#251a30';
+    ctx.lineWidth = 1.5;
+    for (let x = 0; x <= ARENA.w; x += tile) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ARENA.h); ctx.stroke();
+    }
+    for (let y = 0; y <= ARENA.h; y += tile) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(ARENA.w, y); ctx.stroke();
+    }
+    ctx.strokeStyle = '#ff7b29';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, ARENA.w - 8, ARENA.h - 8);
+
+    // Wave 20 Centerpiece: Pulsating Heart-Fused Hollow Bell
+    if (RUN.wave === PATCH.combat.total_waves) {
+      const pulse = 1 + Math.sin(performance.now() / 180) * 0.09;
+      ctx.save();
+      ctx.translate(ARENA.w / 2, ARENA.h / 2);
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = 'rgba(229,57,85,0.22)';
+      ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#33121c';
+      ctx.strokeStyle = '#e53955';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff6b81';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('HOLLOW BELL', 0, 4);
+      ctx.restore();
+    }
+
+    // Solar-Steam Burn Zones
+    for (const z of RUN.zones) {
+      ctx.fillStyle = 'rgba(255,150,58,0.20)';
+      ctx.strokeStyle = 'rgba(255,214,80,0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // Anti-Camp Marrow-Silt Hazards
+    for (const h of RUN.hazards) {
+      const prog = 1 - (h.t / h.maxT);
+      ctx.fillStyle = 'rgba(229,57,85,0.18)';
+      ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ff4b64';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(h.x, h.y, h.r * prog, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Pickups
+    for (const pk of RUN.pickups) {
+      if (pk.kind === 'coin') {
+        ctx.fillStyle = '#f5c147';
+        ctx.beginPath(); ctx.arc(pk.x, pk.y, 6, 0, Math.PI * 2); ctx.fill();
+      } else if (pk.kind === 'xp') {
+        ctx.fillStyle = '#44e2ff';
+        ctx.fillRect(pk.x - 4, pk.y - 4, 8, 8);
+      } else {
+        ctx.fillStyle = '#ff527a';
+        ctx.beginPath(); ctx.arc(pk.x, pk.y, 7, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Smoke Decoys
+    for (const d of RUN.decoys) {
+      ctx.fillStyle = 'rgba(61,226,200,0.45)';
+      ctx.beginPath(); ctx.arc(d.x, d.y, 18, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Enemies (Use HD sprites/enemy_hyena.png & sprites/boss_raven.png!)
+    for (const e of RUN.enemies) {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.ellipse(0, e.r * 0.8, e.r * 0.85, e.r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+
+      const hdImg = (e.kind === 'raven' && SPRITES.raven) ? SPRITES.raven : ((e.kind === 'hyena' && SPRITES.hyena) ? SPRITES.hyena : null);
+      if (hdImg) {
+        const size = e.r * 2.7;
+        ctx.drawImage(hdImg, -size / 2, -size / 2, size, size);
+      } else {
+        ctx.fillStyle = e.hitFlash > 0 ? '#fff' : (e.kind === 'crow' ? '#2c2538' : (e.kind === 'spitter' ? '#7a2548' : '#73533d'));
+        ctx.strokeStyle = e.debt ? '#e53955' : '#111';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(-e.r, -e.r, e.r * 2, e.r * 2, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = e.fear > 0 ? '#44e2ff' : '#ffd633';
+        ctx.fillRect(-6, -4, 4, 4); ctx.fillRect(3, -4, 4, 4);
+      }
+      // Enemy HP mini-bar
+      if (!e.isBoss && e.hp < e.maxHp) {
+        ctx.fillStyle = '#1a0c14';
+        ctx.fillRect(-e.r, -e.r - 10, e.r * 2, 4);
+        ctx.fillStyle = '#ff4b64';
+        ctx.fillRect(-e.r, -e.r - 10, e.r * 2 * Math.max(0, e.hp / e.maxHp), 4);
+      }
+      ctx.restore();
+    }
+
+    // Player (Uses HD sprites/hero_raccoon.png or drop-in fighter PNG!)
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (p.iframe > 0 && Math.floor(performance.now() / 60) % 2 === 0) ctx.globalAlpha = 0.55;
+    if (RUN.speciesLv >= 10) {
+      ctx.strokeStyle = '#ffd633'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.beginPath(); ctx.ellipse(0, 22, 19, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+    const pImg = SPRITES[RUN.fighter.id];
+    if (pImg) {
+      ctx.save();
+      ctx.scale(p.facing, 1);
+      ctx.drawImage(pImg, -29, -35, 58, 66);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = RUN.fighter.color;
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = RUN.fighter.accent;
+      ctx.fillRect(-14, 6, 28, 7);
+      ctx.fillStyle = '#ffd633';
+      ctx.fillRect(-7, -5, 4, 4); ctx.fillRect(3, -5, 4, 4);
+    }
+
+    // Orbiting weapon icons around fighter
+    const now = performance.now() / 650;
+    RUN.weapons.forEach((w, idx) => {
+      const ang = now + (idx * (Math.PI * 2 / Math.max(1, RUN.weapons.length)));
+      const def = WEAPONS.find(x => x.id === w.id);
+      ctx.font = '15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(def.icon, Math.cos(ang) * 34, Math.sin(ang) * 34 + 5);
+    });
+    ctx.restore();
+
+    // Projectiles
+    for (const pr of RUN.projs) {
+      ctx.fillStyle = pr.color;
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, 5, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const ep of RUN.eProjs) {
+      ctx.fillStyle = '#ff4b64';
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(ep.x, ep.y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // Ring FX
+    for (const fx of RUN.fx) {
+      const prog = 1 - (fx.t / fx.maxT);
+      ctx.strokeStyle = fx.color;
+      ctx.globalAlpha = 1 - prog;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(fx.x, fx.y, fx.r + (fx.maxR - fx.r) * prog, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Floating Damage & Status Numbers
+    ctx.font = '900 14px sans-serif';
+    ctx.textAlign = 'center';
+    for (const t of RUN.texts) {
+      ctx.fillStyle = '#000';
+      ctx.fillText(t.text, t.x + 1, t.y + 1);
+      ctx.fillStyle = t.color;
+      ctx.fillText(t.text, t.x, t.y);
+    }
+
+    ctx.restore();
+
+    // Virtual Joystick overlay on Touch
+    if (joy.active) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(joy.ox, joy.oy, 48, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,123,41,0.55)';
+      ctx.beginPath(); ctx.arc(joy.ox + joy.vx * 40, joy.oy + joy.vy * 40, 20, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+    lastTs = ts;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // =========================================================================
+  // 12. WIRE ALL BUTTONS & START
+  // =========================================================================
+  function toggleMute() {
+    muted = !muted;
+    const label = muted ? 'SFX: OFF' : 'SFX: ON';
+    document.getElementById('btnToggleMute').textContent = label;
+    document.getElementById('btnCampMute').textContent = label;
+    document.getElementById('btnPauseMute').textContent = label;
+  }
+  document.getElementById('btnToggleMute').onclick = toggleMute;
+  document.getElementById('btnCampMute').onclick = toggleMute;
+  document.getElementById('btnPauseMute').onclick = toggleMute;
+
+  document.getElementById('btnResetSave').onclick = () => {
+    if (confirm('Reset all Hollow Bell save progress (Armory, Species, Relics)?')) {
+      SAVE = defaultSave(); persistSave(); showToast('Save Reset!');
+    }
+  };
+  document.getElementById('btnEnterRefuge').onclick = () => { ensureAudio(); STATE = 'camp'; renderCamp(); showScreen('campScreen'); };
+  document.getElementById('btnBackTitle').onclick = () => { STATE = 'title'; showScreen('titleScreen'); };
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { campTab = b.dataset.tab; renderCamp(); });
+  document.getElementById('btnStartRun').onclick = startRun;
+  document.getElementById('btnSpecial').onclick = triggerSpecial;
+  document.getElementById('btnOverdrive').onclick = triggerOverdrive;
+  document.getElementById('btnPause').onclick = pauseGame;
+  document.getElementById('btnResume').onclick = resumeGame;
+  document.getElementById('btnAbandon').onclick = () => finishRun(false, true);
+  document.getElementById('btnResultRefuge').onclick = () => { STATE = 'camp'; renderCamp(); showScreen('campScreen'); };
+
+  document.getElementById('btnReroll').onclick = () => {
+    const rrArr = PATCH.economy.reroll_costs;
+    const cost = rrArr[Math.min(RUN.shopRerolls, rrArr.length - 1)];
+    if (RUN.coins < cost) return;
+    RUN.coins -= cost;
+    RUN.shopRerolls++;
+    rollShopOffers(true);
+    sfx('coin');
+    renderShop();
+  };
+  document.getElementById('btnNextWave').onclick = () => {
+    setupWave(RUN.wave + 1);
+    STATE = 'play';
+    showScreen('game');
+    renderWeaponStrip();
+    updateHud();
+  };
+
+  bootLiveOps();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
