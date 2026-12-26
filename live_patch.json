@@ -1,9 +1,9 @@
 {
-  "patch_version": "1.0.0-hardcore",
-  "updated_at": "2026-12-25",
+  "patch_version": "1.0.1-hardcore",
+  "updated_at": "2026-12-26",
   "studio": "FamBam Studios",
   "economy": {
-    "wave1_coin_cap": 24,
+    "wave1_coin_cap": 22,
     "wave_coin_growth": 1.16,
     "uncollected_bank_ratio": 0.5,
     "between_wave_heal_pct": 0.15,
@@ -34,8 +34,8 @@
       55
     ],
     "enemy_projectile_hp_pct": 0.2,
-    "anti_afk_stationary_sec": 1.5,
-    "anti_afk_blister_hp_pct": 0.22,
+    "anti_afk_stationary_sec": 1.25,
+    "anti_afk_blister_hp_pct": 0.3,
     "bell_toll_multipliers": {
       "I": {
         "hp": 1.0,
@@ -49,18 +49,18 @@
       },
       "III": {
         "hp": 2.0,
-        "dmg": 1.55,
-        "loot": 1.9
+        "dmg": 1.6,
+        "loot": 2.15
       },
       "IV": {
-        "hp": 2.8,
-        "dmg": 1.9,
-        "loot": 2.6
+        "hp": 2.85,
+        "dmg": 2.0,
+        "loot": 3.0
       },
       "V": {
-        "hp": 3.8,
-        "dmg": 2.35,
-        "loot": 3.5
+        "hp": 3.9,
+        "dmg": 2.5,
+        "loot": 4.2
       }
     }
   },
@@ -96,42 +96,42 @@
       "id": "ravens_talon",
       "name": "Raven's Talon",
       "drop_wave": 20,
-      "base_chance": 0.18,
+      "base_chance": 0.22,
       "effect": "+12% Crit Dmg & Bleed"
     },
     {
       "id": "first_heart_shard",
       "name": "First Heart Shard",
       "drop_wave": 20,
-      "base_chance": 0.15,
+      "base_chance": 0.18,
       "effect": "+25 Max HP & 2% Lifesteal"
     },
     {
       "id": "broken_clapper",
       "name": "Broken Bell Clapper",
       "drop_wave": 15,
-      "base_chance": 0.2,
+      "base_chance": 0.24,
       "effect": "+18% Ki Charge"
     },
     {
       "id": "copper_ground_rod",
       "name": "Copper Grounding Rod",
       "drop_wave": 10,
-      "base_chance": 0.22,
+      "base_chance": 0.26,
       "effect": "-20% Blister & Hazard Dmg"
     },
     {
       "id": "tally_chain",
       "name": "Broker's Tally Chain",
       "drop_wave": 5,
-      "base_chance": 0.25,
+      "base_chance": 0.28,
       "effect": "+10% Coin Bank Ratio"
     },
     {
       "id": "lantern_wick",
       "name": "Hide Wards Wick",
       "drop_wave": 5,
-      "base_chance": 0.25,
+      "base_chance": 0.28,
       "effect": "+5% Between-Wave Heal"
     }
   ]
