@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
 CANON_DOC_TXT_URL = os.environ.get("CANON_DOC_TXT_URL", "").strip()
 
 ROOT = Path(__file__).resolve().parent.parent
